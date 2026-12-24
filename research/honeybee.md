@@ -22,6 +22,8 @@ The sunflower's UV pattern has almost no green contrast, so it belongs to the sl
 
 A 10 cm flower head fills 15° at 38 cm and 60° at about 9 cm. Those distances are geometry, not measured recognition distances.
 
+**Cinematic is much sharper than the evidence.** It uses 0.18 of the modelled blur, because fuller blur made flight and landing hard to steer in the prototype. Colour detail is then about 1° instead of 5.7°, and the pattern shows from much farther away than Research allows. The settings screen should say so.
+
 ## False colour
 
 Green receptor is shown in red, blue in green and UV in blue. This follows Vasas et al. 2024. It is a code for reading three signals on a screen, not a claim about how a bee experiences them. A UV-reflecting yellow petal tip appears magenta and an absorbing base appears red.

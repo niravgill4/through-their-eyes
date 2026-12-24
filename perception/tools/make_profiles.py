@@ -52,7 +52,7 @@ profiles = [
    "luvpSmall": P({"mean": 0.33, "sd": 0.15}, "measured", "todesco2022", "Absorbing fraction of ligule length, SS genotype, wild H. annuus."),
    "luvpIntermediate": P({"mean": 0.59, "sd": 0.18}, "measured", "todesco2022", "Heterozygous."),
    "luvpLarge": P({"mean": 0.78, "sd": 0.16}, "measured", "todesco2022", "LL genotype.")},
-  "presets": {"research": {"blurScale": P(1, "measured", "rigosi2017", "Full acceptance-angle blur.")}, "cinematic": soft(0.45)}},
+  "presets": {"research": {"blurScale": P(1, "measured", "rigosi2017", "Full acceptance-angle blur.")}, "cinematic": soft(0.18)}},
  {"id": "harris_hawk", "species": "Parabuteo unicinctus", "displayMode": "human", "parameters": {
    "acuityCpd": P(42.8, "estimated", "potier2018", "Median of the reported per-bird values 35.3, 39.5, 42.8, 43.7 and 62.3. Some are repeat measurements of the same birds.", "cpd"),
    "acuityMaxCpd": P(62.3, "measured", "potier2018", "Extrapolated from one bird's contrast function at 175 cd/m2. The same bird measured 35.3 directly.", "cpd"),

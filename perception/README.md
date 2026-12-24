@@ -33,6 +33,8 @@ perceiveColour(bee, [0.80, 0.56, 0.02, 0.27]);             // R, G, B, UV
 
 `presetDifferences(profile)` lists what Cinematic changes. `claimsByStatus(profile)` groups values for the field guide. `displayLimit()` says when the screen, not the animal, sets the finest visible detail.
 
+**Very small blurs.** Sampling a Gaussian narrower than about 0.6 pixels blurs too little, and skipping it drops the dog's detail limit at low resolutions. Below that width, use a 3-tap kernel per axis with side weights `sigma² / 2` and centre weight `1 - sigma²`, which has the right variance. The flower patch prototype found this and measured grating contrast within 0.05 of `gaussianMtf` after the fix.
+
 ## Hawk contrast
 
 Build a Laplacian pyramid of the scene. For each level, take the level's centre frequency from its pixels per degree, set the threshold to `1 / tteContrastSensitivity(...)`, and pass detail and mean to `tteContrastBand`. Add the levels back up.
