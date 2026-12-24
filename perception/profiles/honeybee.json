@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "id": "honeybee",
+  "profileVersion": "1.0.0",
+  "species": "Apis mellifera (worker forager)",
+  "displayMode": "beeFalseColour",
+  "parameters": {
+    "receptorPeaksNm": {
+      "value": [
+        344,
+        436,
+        544
+      ],
+      "unit": "nm",
+      "status": "measured",
+      "source": "hempel2014",
+      "note": "Review value, citing Menzel and Backhaus 1991."
+    },
+    "catchMatrix": {
+      "value": [
+        [
+          -0.001825,
+          0.018358,
+          -0.17781,
+          1.161276
+        ],
+        [
+          0.019178,
+          0.058084,
+          0.721467,
+          0.201271
+        ],
+        [
+          0.106016,
+          0.652223,
+          0.189491,
+          0.052269
+        ]
+      ],
+      "unit": "",
+      "status": "estimated",
+      "source": "derive_spectral",
+      "note": "Fit by tools/derive_spectral.py to integrated reflectance x D65 x receptor templates. Columns are R, G, B, UV. Rows UV, B, G. Curves are a vertebrate pigment template applied to bee peaks, not measured bee curves."
+    },
+    "uvFallback": {
+      "value": 0.05,
+      "unit": "",
+      "status": "estimated",
+      "source": null,
+      "note": "Constant for any material without UV data. One value everywhere cannot create a marking."
+    },
+    "acceptanceFwhmDeg": {
+      "value": 1.9,
+      "unit": "deg",
+      "status": "measured",
+      "source": "rigosi2017",
+      "note": "Mean at the front of the eye, light adapted, intracellular. Whole-sample means were 2.2 and 2.3; individual cells reached 1.6."
+    },
+    "chromaticPoolingRatio": {
+      "value": 3,
+      "unit": "",
+      "status": "estimated",
+      "source": "giurfa1996",
+      "note": "Colour is pooled more widely than green contrast. 3 is the ratio of the 15 and 5 degree limits; the 59 and 7 ommatidia in hempel2014 give 2.9."
+    },
+    "detectGreenContrastDeg": {
+      "value": 5,
+      "unit": "deg",
+      "status": "measured",
+      "source": "giurfa1996",
+      "note": "Disc detected with probability 0.6 when it has green-receptor contrast."
+    },
+    "detectColourOnlyDeg": {
+      "value": 15,
+      "unit": "deg",
+      "status": "measured",
+      "source": "giurfa1996",
+      "note": "Same criterion, chromatic contrast only."
+    },
+    "detectSlope": {
+      "value": 4,
+      "unit": "",
+      "status": "estimated",
+      "source": null,
+      "note": "Steepness of the psychometric curve against log angle. Not reported in the pages read."
+    },
+    "singleReceptorObjectDeg": {
+      "value": 0.6,
+      "unit": "deg",
+      "status": "measured",
+      "source": "rigosi2017",
+      "note": "Dark square that one frontal photoreceptor signals reliably. Detecting something is not recognising its pattern."
+    },
+    "landingExpansionRate": {
+      "value": 3.26,
+      "unit": "1/s",
+      "status": "measured",
+      "source": "goyal2023",
+      "note": "Average approach, 0.15 to 0.35 m from a vertical platform. SEM 0.16. Individual set-point median 2.93."
+    },
+    "landingTouchdownSpeed": {
+      "value": 0.05,
+      "unit": "m/s",
+      "status": "playability",
+      "source": null,
+      "note": "A constant expansion rate never reaches the surface, so assisted flight keeps this floor."
+    },
+    "landingMaxSpeed": {
+      "value": 1.2,
+      "unit": "m/s",
+      "status": "playability",
+      "source": null,
+      "note": "Cap for assisted approach only."
+    },
+    "liguleUvBase": {
+      "value": 0.04,
+      "unit": "reflectance",
+      "status": "estimated",
+      "source": "todesco2022",
+      "note": "UV-absorbing by photography. The study reports pattern size, not percent reflectance."
+    },
+    "liguleUvTip": {
+      "value": 0.27,
+      "unit": "reflectance",
+      "status": "estimated",
+      "source": "todesco2022",
+      "note": "UV-reflecting by photography. Percent reflectance is our estimate."
+    },
+    "liguleUvEdge": {
+      "value": 0.12,
+      "unit": "",
+      "status": "estimated",
+      "source": null,
+      "note": "Width of the transition as a fraction of ligule length."
+    },
+    "luvpSmall": {
+      "value": {
+        "mean": 0.33,
+        "sd": 0.15
+      },
+      "unit": "",
+      "status": "measured",
+      "source": "todesco2022",
+      "note": "Absorbing fraction of ligule length, SS genotype, wild H. annuus."
+    },
+    "luvpIntermediate": {
+      "value": {
+        "mean": 0.59,
+        "sd": 0.18
+      },
+      "unit": "",
+      "status": "measured",
+      "source": "todesco2022",
+      "note": "Heterozygous."
+    },
+    "luvpLarge": {
+      "value": {
+        "mean": 0.78,
+        "sd": 0.16
+      },
+      "unit": "",
+      "status": "measured",
+      "source": "todesco2022",
+      "note": "LL genotype."
+    }
+  },
+  "presets": {
+    "research": {
+      "blurScale": {
+        "value": 1,
+        "unit": "",
+        "status": "measured",
+        "source": "rigosi2017",
+        "note": "Full acceptance-angle blur."
+      }
+    },
+    "cinematic": {
+      "blurScale": {
+        "value": 0.45,
+        "unit": "",
+        "status": "playability",
+        "source": null,
+        "note": "Cinematic keeps more detail than the evidence supports, for comfort."
+      }
+    }
+  }
+}

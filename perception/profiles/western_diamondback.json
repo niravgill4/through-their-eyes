@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "id": "western_diamondback",
+  "profileVersion": "1.0.0",
+  "species": "Crotalus atrox",
+  "displayMode": "human",
+  "parameters": {
+    "acuityCpd": {
+      "value": 4.25,
+      "unit": "cpd",
+      "status": "estimated",
+      "source": "baker2007",
+      "note": "From another species: midland banded water snake, seven animals, evoked potentials. No rattlesnake value was found."
+    },
+    "modulationAtAcuity": {
+      "value": 0.1,
+      "unit": "",
+      "status": "estimated",
+      "source": null,
+      "note": "Shape of the blur is a Gaussian by assumption. The study gives a limit, not a transfer function."
+    },
+    "colour": {
+      "value": null,
+      "unit": "",
+      "status": "unknown",
+      "source": null,
+      "note": "No Crotalus atrox pigment data could be read. We keep human colour and claim nothing about snake colour."
+    },
+    "uvFallback": {
+      "value": 0.05,
+      "unit": "",
+      "status": "estimated",
+      "source": null,
+      "note": "Not displayed."
+    },
+    "spreadFwhmDeg": {
+      "value": 10,
+      "unit": "deg",
+      "status": "estimated",
+      "source": "clark2022",
+      "note": "Crotalus oreganus showed no response to 9 degree detail. Real spread differs by direction, 10 to 23 degree half-angle (bakken2007)."
+    },
+    "surroundFwhmDeg": {
+      "value": 40,
+      "unit": "deg",
+      "status": "estimated",
+      "source": null,
+      "note": "Background a pit compares against. Authored."
+    },
+    "direction": {
+      "value": {
+        "azimuthDeg": 20,
+        "elevationDeg": 12,
+        "sigmaDeg": 30
+      },
+      "unit": "deg",
+      "status": "estimated",
+      "source": "kohl2012",
+      "note": "Peak direction is measured in six Crotalus atrox. The width is our guess; the study gives no half-width."
+    },
+    "thresholdK": {
+      "value": 0.3,
+      "unit": "K",
+      "status": "estimated",
+      "source": "bakken2007",
+      "note": "Source contrast filling the field. From a 0.0025 K membrane response and a modelled source-to-membrane ratio near 0.0087. Not a measurement."
+    },
+    "surfaceTau": {
+      "value": {
+        "boulder": 10800,
+        "cobble": 3600,
+        "sand": 2400,
+        "burrow": 86400
+      },
+      "unit": "s",
+      "status": "playability",
+      "source": null,
+      "note": "One-node cooling. Real rock conducts heat through its depth."
+    },
+    "retreatCoolK": {
+      "value": 303.15,
+      "unit": "K",
+      "status": "measured",
+      "source": "krochmal2004",
+      "note": "Cool refuge in a 40 C chamber, twelve pitviper species. Known only from the journal news summary."
+    },
+    "retreatHotK": {
+      "value": 313.15,
+      "unit": "K",
+      "status": "measured",
+      "source": "krochmal2004",
+      "note": "Chamber temperature in the same trials."
+    }
+  },
+  "presets": {
+    "research": {
+      "blurScale": {
+        "value": 1,
+        "unit": "",
+        "status": "estimated",
+        "source": "baker2007",
+        "note": "Borrowed acuity."
+      },
+      "thermalOpacity": {
+        "value": 1,
+        "unit": "",
+        "status": "estimated",
+        "source": null,
+        "note": "Cue at modelled strength."
+      }
+    },
+    "cinematic": {
+      "blurScale": {
+        "value": 0.5,
+        "unit": "",
+        "status": "playability",
+        "source": null,
+        "note": "Sharper eyesight for comfort."
+      },
+      "thermalOpacity": {
+        "value": 0.7,
+        "unit": "",
+        "status": "playability",
+        "source": null,
+        "note": "Lighter overlay so the scene stays readable."
+      }
+    }
+  }
+}

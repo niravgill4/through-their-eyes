@@ -1,0 +1,11 @@
+{
+  "name": "tte-perception",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./js/perception.mjs", "./profiles": "./js/profiles.generated.mjs" },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

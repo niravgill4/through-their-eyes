@@ -1,0 +1,135 @@
+{
+  "neitz1989": {
+    "citation": "Neitz J, Geist T, Jacobs GH (1989). Color vision in the dog. Visual Neuroscience 3, 119-125.",
+    "doi": null,
+    "url": "https://pubmed.ncbi.nlm.nih.gov/2487095/",
+    "access": "abstract",
+    "note": "Read on the Cambridge page. Full text is paywalled, so methods, per-dog data and the neutral point are unchecked. Volume and pages come from Kasparson 2013's reference list."
+  },
+  "kasparson2013": {
+    "citation": "Kasparson AA, Badridze J, Maximov VV (2013). Colour cues proved to be more informative for dogs than brightness. Proc. R. Soc. B 280, 20131356.",
+    "doi": "10.1098/rspb.2013.1356",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/23864600/",
+    "access": "full text",
+    "note": "PMC3730601"
+  },
+  "lind2017": {
+    "citation": "High visual acuity revealed in dogs (2017). PLoS ONE.",
+    "doi": "10.1371/journal.pone.0188557",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/29206864/",
+    "access": "full text",
+    "note": "PMC5716585"
+  },
+  "douglas2014": {
+    "citation": "Douglas RH, Jeffery G (2014). The spectral transmission of ocular media suggests ultraviolet sensitivity is widespread among mammals. Proc. R. Soc. B 281, 20132995.",
+    "doi": null,
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4027392/",
+    "access": "full text",
+    "note": "Additional source. Table 1 row for dog."
+  },
+  "hempel2014": {
+    "citation": "Hempel de Ibarra N, Vorobyev M, Menzel R (2014). Mechanisms, functions and ecology of colour vision in the honeybee. J Comp Physiol A 200, 411-433.",
+    "doi": "10.1007/s00359-014-0915-1",
+    "url": "https://link.springer.com/article/10.1007/s00359-014-0915-1",
+    "access": "full text",
+    "note": "PMC4035557. A review: the receptor peaks are cited from Menzel and Backhaus 1991."
+  },
+  "giurfa1996": {
+    "citation": "Giurfa M, Vorobyev M, Kevan P, Menzel R (1996). Detection of coloured stimuli by honeybees: minimum visual angles and receptor specific contrasts. J Comp Physiol A 178, 699-709.",
+    "doi": "10.1007/BF00227381",
+    "url": "https://bibliotecadigital.exactas.uba.ar/collection/paper/document/paper_03407594_v178_n5_p699_Giurfa",
+    "access": "abstract",
+    "note": "Ommatidia counts come from the full text of hempel2014."
+  },
+  "rigosi2017": {
+    "citation": "Rigosi E, Wiederman SD, O'Carroll DC (2017). Visual acuity of the honey bee retina and the limits for feature detection. Scientific Reports 7, 45972.",
+    "doi": "10.1038/srep45972",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/28383025/",
+    "access": "full text",
+    "note": "PMC5382694"
+  },
+  "goyal2023": {
+    "citation": "Visual guidance of honeybees approaching a vertical landing surface (2023). J Exp Biol.",
+    "doi": "10.1242/jeb.245956",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/37589414/",
+    "access": "full text",
+    "note": "PMC10482386"
+  },
+  "todesco2022": {
+    "citation": "Todesco M, et al. (2022). Genetic basis and dual adaptive role of floral pigmentation in sunflowers. eLife 11, e72072.",
+    "doi": "10.7554/eLife.72072",
+    "url": "https://elifesciences.org/articles/72072",
+    "access": "full text",
+    "note": "PMC8765750"
+  },
+  "vasas2024": {
+    "citation": "Vasas V, Lowell MC, Villa J, et al. (2024). Recording animal-view videos of the natural world using a novel camera system and software package. PLoS Biol 22, e3002444.",
+    "doi": "10.1371/journal.pbio.3002444",
+    "url": "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3002444",
+    "access": "full text",
+    "note": "Supplement not read."
+  },
+  "potier2018": {
+    "citation": "Potier S, Mitkus M, Kelber A (2018). High resolution of colour vision, but low contrast sensitivity in a diurnal raptor. Proc. R. Soc. B 285, 20181036.",
+    "doi": "10.1098/rspb.2018.1036",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/30158305/",
+    "access": "full text",
+    "note": "PMC6125913. Supplementary tables not read."
+  },
+  "krochmal2003": {
+    "citation": "Krochmal AR, Bakken GS (2003). Thermoregulation is the pits: use of thermal radiation for retreat site selection by rattlesnakes. J Exp Biol 206, 2539-2545.",
+    "doi": "10.1242/jeb.00471",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/12819261/",
+    "access": "abstract",
+    "note": "Paywalled. Temperatures, sample sizes and percentages could not be read."
+  },
+  "krochmal2004": {
+    "citation": "Journal news summary 'Pits keep vipers cool' (2004), J Exp Biol 207(24), on work by Krochmal, Bakken and LaDuc.",
+    "doi": null,
+    "url": "https://cob.silverchair.com/jeb/article/207/24/i/2674/PITS-KEEP-VIPERS-COOL",
+    "access": "secondary summary",
+    "note": "Additional source. Journal's own news item, not the research paper."
+  },
+  "kohl2012": {
+    "citation": "Kohl T, Colayori SE, Westhoff G, Bakken GS, Young BA (2012). Directional sensitivity in the thermal response of the facial pit in western diamondback rattlesnakes (Crotalus atrox). J Exp Biol 215, 2630-2636.",
+    "doi": "10.1242/jeb.065896",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/22786639/",
+    "access": "full text",
+    "note": ""
+  },
+  "clark2022": {
+    "citation": "Clark RW, Bakken GS, Reed EJ, Soni A (2022). Pit viper thermography: the pit organ used by crotaline snakes to detect thermal contrast has poor spatial resolution. J Exp Biol 225(24).",
+    "doi": "10.1242/jeb.244478",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/36453156/",
+    "access": "accepted manuscript",
+    "note": "Later pages read as an extracted summary."
+  },
+  "bakken2007": {
+    "citation": "Bakken GS, Krochmal AR (2007). The imaging properties and sensitivity of the facial pits of pitvipers as determined by optical and heat-transfer analysis. J Exp Biol 210, 2801.",
+    "doi": null,
+    "url": "https://cob.silverchair.com/jeb/article/210/16/2801/16994/The-imaging-properties-and-sensitivity-of-the",
+    "access": "full text",
+    "note": "Additional source. A model, not an experiment. Later pages read as an extracted summary."
+  },
+  "baker2007": {
+    "citation": "Baker RA, Gawne TJ, Loop MS, et al. (2007). Visual acuity of the midland banded water snake estimated from evoked telencephalic potentials. J Comp Physiol A 193, 865-870.",
+    "doi": "10.1007/s00359-007-0240-z",
+    "url": "https://link.springer.com/doi/10.1007/s00359-007-0240-z",
+    "access": "abstract",
+    "note": "Additional source. A different snake family."
+  },
+  "acuityreview2018": {
+    "citation": "Visual Acuity and the Evolution of Signals (2018). Trends Ecol Evol 33, 358-372.",
+    "doi": "10.1016/j.tree.2018.03.001",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/29609907/",
+    "access": "abstract",
+    "note": "No numbers taken from it."
+  },
+  "derive_spectral": {
+    "citation": "perception/tools/derive_spectral.py. CIE D65 and 1931 observer from the colour-science package; pigment template of Govardovskii et al. 2000.",
+    "doi": null,
+    "url": "../perception/tools/derive_spectral.py",
+    "access": "this repository",
+    "note": "The template formula was written from memory and checked only for peak position. The 2000 paper was not re-read."
+  }
+}

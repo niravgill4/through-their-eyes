@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "human",
+  "profileVersion": "1.0.0",
+  "species": "Human reference at this eye height",
+  "displayMode": "human",
+  "parameters": {
+    "uvFallback": {
+      "value": 0.05,
+      "unit": "",
+      "status": "estimated",
+      "source": null,
+      "note": "Carried for parity. Human reference ignores UV."
+    }
+  },
+  "presets": {
+    "research": {},
+    "cinematic": {}
+  }
+}

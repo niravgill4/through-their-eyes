@@ -1,0 +1,73 @@
+// Through Their Eyes: shader mirror of js/perception.mjs. One file for GLSL ES 3.00 and HLSL (Unreal .ush).
+// For HLSL, #define TTE_HLSL 1 before including. Bands are linear light: rgb plus authored UV in a.
+// Pass receptor rows as float4 in R, G, B, U order, straight from the profile.
+#ifndef TTE_PERCEPTION
+#define TTE_PERCEPTION
+#ifdef TTE_HLSL
+#define TTE2 float2
+#define TTE3 float3
+#define TTE4 float4
+#else
+#define TTE2 vec2
+#define TTE3 vec3
+#define TTE4 vec4
+#endif
+
+float tteCatch(TTE4 row, TTE4 bands) { return max(0.0, dot(row, bands)); }
+
+// dispY and dispB are the two rows of the dog displayMatrix.
+TTE3 tteDogDisplay(float s, float l, TTE2 dispY, TTE2 dispB) {
+  TTE2 sl = TTE2(s, l);
+  float y = dot(dispY, sl);
+  float b = dot(dispB, sl);
+  float low = min(y, b);
+  if (low < 0.0) { float t = l / (l - low); y = l + (y - l) * t; b = l + (b - l) * t; }
+  return TTE3(y, y, b);
+}
+TTE3 tteDog(TTE4 bands, TTE4 rowS, TTE4 rowL, TTE2 dispY, TTE2 dispB) {
+  return tteDogDisplay(tteCatch(rowS, bands), tteCatch(rowL, bands), dispY, dispB);
+}
+
+// Returns catches as UV, B, G.
+TTE3 tteBeeCatch(TTE4 bands, TTE4 rowUV, TTE4 rowB, TTE4 rowG) {
+  return TTE3(tteCatch(rowUV, bands), tteCatch(rowB, bands), tteCatch(rowG, bands));
+}
+// Fine detail from the green receptor, colour from the coarser blur.
+TTE3 tteBeeCombine(TTE3 fine, TTE3 coarse) {
+  float k = fine.z / max(coarse.z, 0.00001);
+  return TTE3(coarse.x * k, coarse.y * k, fine.z);
+}
+TTE3 tteBeeFalseColour(TTE3 q) { return TTE3(q.z, q.y, q.x); }
+
+// Blur sigma in pixels along (x) and across (y) the screen radius.
+TTE2 tteSigmaPixels(float sigmaDeg, float focalPx, float offsetPx) {
+  float k = (offsetPx / focalPx) * (offsetPx / focalPx);
+  return sigmaDeg * 0.017453292519943295 * focalPx * TTE2(1.0 + k, sqrt(1.0 + k));
+}
+
+float tteContrastSensitivity(float cpd, float peak, float peakCpd, float acuityCpd) {
+  if (cpd <= peakCpd) return peak;
+  float t = log(cpd / peakCpd) / log(acuityCpd / peakCpd);
+  return pow(peak, 1.0 - t * t);
+}
+// One band of a Laplacian pyramid. detail = finer minus coarser, mean = coarser. loss is contrastLoss.
+TTE3 tteContrastBand(TTE3 detail, TTE3 mean, float threshold, float loss) {
+  TTE3 lum = TTE3(0.2126, 0.7152, 0.0722);
+  float c = abs(dot(detail, lum)) / max(dot(mean, lum), 0.00001);
+  float gain = c * c / (c * c + threshold * threshold);
+  return detail * (1.0 - loss + loss * gain);
+}
+
+float ttePitGain(TTE2 azEl, TTE3 dir) {  // dir = azimuth, elevation, sigma
+  float da = max(0.0, abs(azEl.x) - dir.x);
+  float de = azEl.y - dir.y;
+  return exp(-(da * da + de * de) / (2.0 * dir.z * dir.z));
+}
+// centreK and surroundK come from two blurs of the visible-surface temperature buffer.
+// Blurring kelvin instead of kelvin^4 shifts a mean by about 2% of a 20 K step and 5% of a 40 K step.
+float tteThermalCue(float centreK, float surroundK, TTE2 azEl, TTE3 dir) {
+  float r = centreK / surroundK;
+  return surroundK * (r * r * r * r - 1.0) * 0.25 * ttePitGain(azEl, dir);
+}
+float tteCueStrength(float cueK, float thresholdK) { return cueK * cueK / (cueK * cueK + thresholdK * thresholdK); }
+#endif

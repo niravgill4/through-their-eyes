@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "id": "harris_hawk",
+  "profileVersion": "1.0.0",
+  "species": "Parabuteo unicinctus",
+  "displayMode": "human",
+  "parameters": {
+    "acuityCpd": {
+      "value": 42.8,
+      "unit": "cpd",
+      "status": "estimated",
+      "source": "potier2018",
+      "note": "Median of the reported per-bird values 35.3, 39.5, 42.8, 43.7 and 62.3. Some are repeat measurements of the same birds."
+    },
+    "acuityMaxCpd": {
+      "value": 62.3,
+      "unit": "cpd",
+      "status": "measured",
+      "source": "potier2018",
+      "note": "Extrapolated from one bird's contrast function at 175 cd/m2. The same bird measured 35.3 directly."
+    },
+    "chromaticAcuityCpd": {
+      "value": [
+        16.4,
+        21.6
+      ],
+      "unit": "cpd",
+      "status": "measured",
+      "source": "potier2018",
+      "note": "Red-green isoluminant gratings, one value per bird, two birds."
+    },
+    "modulationAtAcuity": {
+      "value": 0.1,
+      "unit": "",
+      "status": "estimated",
+      "source": null,
+      "note": "Shape of the blur is a Gaussian by assumption. The study gives a limit, not a transfer function."
+    },
+    "contrastPeak": {
+      "value": 11.7,
+      "unit": "",
+      "status": "estimated",
+      "source": "potier2018",
+      "note": "Mean of two birds, 10.8 and 12.7 (reciprocal Michelson contrast)."
+    },
+    "contrastPeakCpd": {
+      "value": 6.5,
+      "unit": "cpd",
+      "status": "estimated",
+      "source": "potier2018",
+      "note": "Between the two birds' peaks at 5.3 and 7.9."
+    },
+    "uvFallback": {
+      "value": 0.05,
+      "unit": "",
+      "status": "estimated",
+      "source": null,
+      "note": "Not displayed."
+    },
+    "colour": {
+      "value": null,
+      "unit": "",
+      "status": "unknown",
+      "source": "potier2018",
+      "note": "No retinal data exist for this species; the study modelled cones from the common buzzard. We keep human colour and claim nothing about hawk colour."
+    },
+    "inspectionZoom": {
+      "value": 3,
+      "unit": "",
+      "status": "playability",
+      "source": null,
+      "note": "Player aid. Always labelled, off in Research."
+    }
+  },
+  "presets": {
+    "research": {
+      "blurScale": {
+        "value": 1,
+        "unit": "",
+        "status": "estimated",
+        "source": "potier2018",
+        "note": "Usually invisible: most screens run out of detail first."
+      },
+      "contrastLoss": {
+        "value": 1,
+        "unit": "",
+        "status": "estimated",
+        "source": "potier2018",
+        "note": "Fine, faint contrast is softened."
+      },
+      "allowInspectionZoom": {
+        "value": false,
+        "unit": "",
+        "status": "playability",
+        "source": null,
+        "note": "Off."
+      }
+    },
+    "cinematic": {
+      "blurScale": {
+        "value": 0,
+        "unit": "",
+        "status": "playability",
+        "source": null,
+        "note": "No added blur."
+      },
+      "contrastLoss": {
+        "value": 0.5,
+        "unit": "",
+        "status": "playability",
+        "source": null,
+        "note": "Half of the modelled contrast loss."
+      },
+      "allowInspectionZoom": {
+        "value": true,
+        "unit": "",
+        "status": "playability",
+        "source": null,
+        "note": "Available, labelled as a player aid."
+      }
+    }
+  }
+}
