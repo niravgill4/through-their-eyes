@@ -16,7 +16,7 @@ void blade(float t, out vec3 p, out vec3 tg, out vec2 side){
 }`;
 export function grassDensity(x, z) {
   const w = washProfile(x, z); let d = 1 - smooth(0.12, 0.55, w);
-  d *= 0.35 + 1.1 * smooth(0.35, 0.62, fbm(x * 1.15 + 3, z * 1.15, 3));
+  d *= 0.45 + 1.1 * smooth(0.33, 0.58, fbm(x * 1.15 + 3, z * 1.15, 3));
   d *= smooth(0.10, 0.42, Math.hypot(x - 0.10, (z - 0.34) * 1.1)); // clearing where the toy lies
   const path = 1 - smooth(0.12, 0.5, Math.abs(x - 0.25 * Math.sin(z * 0.7)) ) * 1; if (z > 0.3) d *= 1 - 0.5 * path * smooth(0.4, 2.5, z);
   d *= 1 - 0.8 * smooth(7.2, 8.6, z) * (1 - smooth(11, 13, z)); // trampled at the gate
@@ -30,8 +30,8 @@ export function makeGrass(T, q) {
   let placed = 0, tries = 0;
   while (placed < q.grass && tries++ < q.grass * 12) {
     // clump centre, denser near the route between gate and flowers
-    const far = R() < 0.24; let x, z;
-    if (far) { const a = R() * 6.283, r = 7 + 42 * R() ** 1.3; x = Math.cos(a) * r; z = Math.sin(a) * r; } else { const r = 8.5 * R() ** 0.85, a = R() * 6.283; x = Math.cos(a) * r * 0.8; z = 2.6 + Math.sin(a) * r * 0.85; }
+    const far = R() < 0.30; let x, z;
+    if (far) { const a = R() * 6.283, r = 6 + 34 * R() ** 1.25; x = Math.cos(a) * r; z = Math.sin(a) * r; } else { const r = 8.5 * R() ** 0.85, a = R() * 6.283; x = Math.cos(a) * r * 0.8; z = 2.6 + Math.sin(a) * r * 0.85; }
     const d = grassDensity(x, z); if (R() > d) continue;
     const near = Math.hypot(x, z) < 0.8; const n = far ? 14 : near ? 8 + R() * 12 : 14 + R() * 22; const tall = (0.20 + 0.36 * R() ** 1.4) * (0.55 + 0.55 * d) * (near ? 0.62 : 1) * (z < 0.1 ? 0.7 : 1); const dry = clamp(0.30 + 0.85 * fbm(x * 0.7 + 20, z * 0.7, 3) + (R() - 0.5) * 0.7 - 0.05); const spread = far ? 0.16 : 0.055;
     for (let i = 0; i < n; i++) {

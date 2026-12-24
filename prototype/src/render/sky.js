@@ -1,25 +1,25 @@
 import * as THREE from 'three';
 import { NOISE, fsMaterial, drawQuad } from './textures.js';
-export const SUN_DIR = new THREE.Vector3(-0.78, 0.50, 0.12).normalize();
+export const SUN_DIR = new THREE.Vector3(-0.80, 0.42, 0.14).normalize();
 const V = (v) => `vec3(${v.x.toFixed(5)},${v.y.toFixed(5)},${v.z.toFixed(5)})`;
 const COMMON = /* glsl */`
 in vec2 v; layout(location=0) out vec4 o; ${NOISE}
 const vec3 SUN=${V(SUN_DIR)};
 vec4 air(vec3 d){
   float y=max(d.y,0.); float m=max(dot(d,SUN),0.);
-  vec4 zen=vec4(.105,.225,.50,.80), hor=vec4(.56,.68,.80,1.02);
+  vec4 zen=vec4(.070,.170,.42,.72), hor=vec4(.47,.60,.74,.98);
   vec4 c=mix(hor,zen,pow(1.-exp(-y*4.2),.8));
   c+=vec4(1.,.86,.66,.55)*(.16*pow(m,6.)+.35*pow(m,48.));
   c=mix(c,vec4(.62,.62,.60,.70),exp(-y*14.)*.45);
   return c;
 }
-float cl(vec2 p){ vec2 w=vec2(fb(p*.7+3.,0.,4),fb(p*.7+9.,0.,4)); return fb(p+1.5*w,0.,7); }
+float cl(vec2 p){ vec2 w=vec2(fb(p*1.3+3.,0.,3),fb(p*1.3+9.,0.,3)); float b=fb(p+.55*w,0.,8); float k=1.-vor(p*2.6+w,0.).x, k2=1.-vor(p*6.1+w*2.,0.).x; return b*.78+k*.17+k2*.08; }
 vec4 sky(vec3 d){
   vec4 c=air(d); if(d.y>.005){
-    vec2 p=d.xz/(d.y+.16)*.85+vec2(2.3,1.7); float side=smoothstep(-.9,1.,d.x*.75-d.z*.55);
-    float n=cl(p), cov=mix(.555,.445,side); float den=smoothstep(cov,cov+.16,n);
-    float n2=cl(p+SUN.xz*.16); float lit=clamp(.62+(n-n2)*5.5,0.,1.35); float thick=smoothstep(cov+.06,cov+.30,n);
-    vec4 hi=vec4(1.18,1.10,1.00,.95), lo=vec4(.36,.41,.49,.62); vec4 cc=mix(lo,hi,lit*(1.-.55*thick)); cc+=vec4(.9,.75,.55,.4)*pow(max(dot(d,SUN),0.),10.)*(1.-thick)*.5;
+    vec2 p=d.xz/(d.y+.20)*1.15+vec2(2.3,1.7); float side=smoothstep(-.9,1.,d.x*.75-d.z*.55);
+    float n=cl(p), cov=mix(.585,.455,side); float den=smoothstep(cov,cov+.085,n);
+    float n2=cl(p+SUN.xz*.13); float lit=clamp(.55+(n-n2)*5.0,0.,1.4); float thick=smoothstep(cov+.04,cov+.22,n);
+    vec4 hi=vec4(1.42,1.27,1.08,1.0), lo=vec4(.27,.32,.40,.52); vec4 cc=mix(lo,hi,lit*(1.-.55*thick)); cc+=vec4(.9,.75,.55,.4)*pow(max(dot(d,SUN),0.),10.)*(1.-thick)*.5;
     c=mix(c,cc,den*smoothstep(.0,.10,d.y)*.94);
     // distant rain curtain left by the storm
     float az=atan(d.x,-d.z); float rc=smoothstep(.55,.85,az)*(1.-smoothstep(1.35,1.8,az))*(1.-smoothstep(.10,.30,d.y)); rc*=.55+.45*vn(vec2(az*42.,d.y*2.5),0.);

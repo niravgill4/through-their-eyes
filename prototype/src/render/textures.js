@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { PROFILES } from '../../../perception/js/profiles.generated.mjs';
+const HB = PROFILES.honeybee.parameters;
 // Procedural surfaces, baked once on the GPU. All original work: no external images.
 export const NOISE = /* glsl */`
 vec2 h22(vec2 p){ vec3 a=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); a+=dot(a,a.yzx+33.33); return fract((a.xx+a.yz)*a.zy); }
@@ -99,7 +101,7 @@ export function makeTextures(renderer, size = 1024) {
     vec4 c=vor(u*vec2(26.,30.)+.5*vn(u*20.,0.),0.); v=max(v,(1.-smoothstep(.02,.10,c.y-c.x))*.42); return v; }
   void surf(vec2 u,out vec3 a,out float h,out float r){
     float v=vein(u), n=fb(u*14.,0.,5); vec4 b=vor(u*110.,0.);
-    a=mix(vec3(.052,.125,.022),vec3(.092,.185,.036),n); a=mix(a,vec3(.22,.32,.10),v*.62);
+    a=mix(vec3(.050,.098,.026),vec3(.098,.158,.044),n); a=mix(a,vec3(.22,.28,.12),v*.55);
     float sp=smoothstep(.63,.70,fb(u*9.+4.,0.,4)); a=mix(a,vec3(.26,.20,.06),sp*.55);
     h=-v*.0075+n*.012+(1.-b.x)*.0016; r=.62; }`, 768, 1024, { wrap: THREE.ClampToEdgeWrapping });
   // Ray floret: u across, v from base to tip.
@@ -115,12 +117,12 @@ export function makeTextures(renderer, size = 1024) {
   return T;
 }
 // Separate ultraviolet reflectance textures for the rays. "absorbing" is the share of the petal's length,
-// from the base, that absorbs UV. 0.33 and 0.78 are the genotype means in Todesco et al. 2022 (eLife 72072).
-// The reflectance values themselves are ESTIMATES: the paper gives proportions, not calibrated reflectance.
+// from the base, that absorbs UV. Proportions are measured genotype means (Todesco et al. 2022); the reflectance
+// values are estimates. Both come from the shared honeybee profile.
 export const UV_PATTERNS = {
-  small: { absorbing: 0.33, base: 0.03, tip: 0.46 },
-  large: { absorbing: 0.78, base: 0.03, tip: 0.46 },
-  none: { flat: 0.10 }, // fallback when no UV data exists: uniform, so it can never invent a marking
+  small: { absorbing: HB.luvpSmall.value.mean, base: HB.liguleUvBase.value, tip: HB.liguleUvTip.value },
+  large: { absorbing: HB.luvpLarge.value.mean, base: HB.liguleUvBase.value, tip: HB.liguleUvTip.value },
+  none: { flat: HB.uvFallback.value }, // fallback when no UV data exists: uniform, so it can never invent a marking
 };
 export function bakeUVPattern(renderer, s) {
   if (s.flat !== undefined) return bakeImage(renderer, `void main(){ o=vec4(${s.flat.toFixed(4)}); }`, 4, 4, { wrap: THREE.ClampToEdgeWrapping });

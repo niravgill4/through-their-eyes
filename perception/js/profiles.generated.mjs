@@ -331,11 +331,11 @@ export const PROFILES = {
    },
    "cinematic": {
     "blurScale": {
-     "value": 0.45,
+     "value": 0.18,
      "unit": "",
      "status": "playability",
      "source": null,
-     "note": "Cinematic keeps more detail than the evidence supports, for comfort."
+     "note": "Far sharper than a bee. 0.45 hid stems, droplets and landing surfaces at 1080p, so the prototype play-tested down to this."
     }
    }
   }

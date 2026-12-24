@@ -3,7 +3,7 @@ import { windUniforms, windGLSL } from '../world/wind.js';
 // Every surface writes four radiance bands: R, G, B in rgb and ultraviolet in alpha.
 // UV reflectance is authored per material. It is never derived from the visible colour.
 export const lightUniforms = {
-  uSunUV: { value: 2.3 },      // UV-band sun irradiance, white-normalised units
+  uSunUV: { value: 2.5 },      // UV-band sun irradiance, white-normalised units
   uSkyUV: { value: 1.35 },     // UV of skylight relative to its green band
   uHaze: { value: new THREE.Vector4(0.50, 0.60, 0.70, 0.86) },
   uHazeK: { value: new THREE.Vector4(0.0011, 0.0014, 0.0019, 0.0030) },
@@ -18,6 +18,8 @@ const FPARS = /* glsl */`
 varying vec3 vWP; varying vec3 vLP; varying vec2 vUvB; varying vec4 vT; varying vec3 vWN;
 uniform float uTime, uSunUV, uSkyUV; uniform vec4 uHaze, uHazeK; uniform vec3 uEye;
 float hash1(vec3 p){p=fract(p*0.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float hB(vec2 p){ vec3 a=fract(vec3(p.xyx)*.1031); a+=dot(a,a.yzx+33.33); return fract((a.x+a.y)*a.z); }
+float vnB(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hB(i),hB(i+vec2(1,0)),f.x),mix(hB(i+vec2(0,1)),hB(i+vec2(1,1)),f.x),f.y); }
 vec3 nmapV(vec3 N, vec3 P, vec2 uv, vec3 n){
   vec3 q0=dFdx(P),q1=dFdy(P); vec2 s0=dFdx(uv),s1=dFdy(uv);
   vec3 q1p=cross(q1,N),q0p=cross(N,q0); vec3 T=q1p*s0.x+q0p*s1.x, B=q1p*s0.y+q0p*s1.y;
@@ -50,6 +52,7 @@ float sunVis = 1.0; float bBack = 0.0;
     #pragma unroll_loop_end
   }
   #endif
+  { vec2 cp = vWP.xz * 0.021 + 1.7; float cn = vnB( cp ) * 0.62 + vnB( cp * 2.3 + 4.0 ) * 0.38; sunVis *= mix( 1.0, 0.22 + 0.78 * smoothstep( 0.40, 0.56, cn ), smoothstep( 14.0, 30.0, length( vWP.xz ) ) ); }
   sunVis *= mix( 1.0, bAO, 0.35 );
   directLight.color *= sunVis;
   RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );

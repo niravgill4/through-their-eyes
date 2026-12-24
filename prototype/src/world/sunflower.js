@@ -26,7 +26,7 @@ export function sunflowerMaterials(T) {
     key: 'hair', uv: 0.10, uniforms: u, vpars: 'attribute float aH; uniform vec4 uBend;', world: 'wp.xyz+=uBend.xyz*aH*aH;', albedo: 'diffuseColor.rgb=vec3(.62,.66,.50); bTrans=vec3(.55,.58,.42); bTransUV=.08;' }); m.userData.bend = u.uBend.value; return m; };
   M.leaf = banded(new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide }), {
     key: 'sfleaf', uv: 0.04, uniforms: { tL: { value: T.leaf.map }, tLN: { value: T.leaf.nrm } }, pars: 'uniform sampler2D tL,tLN;', vpars: 'attribute vec4 aA;', local: 'vT=aA;',
-    albedo: '{ vec4 a=texture2D(tL,vUvB); vec3 c=a.rgb*a.rgb*(.85+.3*vT.x); if(!gl_FrontFacing) c=mix(c,vec3(.16,.22,.10),.55); diffuseColor.rgb=c; bTrans=c*vec3(1.05,1.55,.45); bTransUV=.004; bRough=.60; }',
+    albedo: '{ vec4 a=texture2D(tL,vUvB); vec3 c=a.rgb*a.rgb*(.85+.3*vT.x); if(!gl_FrontFacing) c=mix(c,vec3(.16,.22,.10),.55); diffuseColor.rgb=c; bTrans=c*vec3(1.0,1.25,.40); bTransUV=.004; bRough=.68; }',
     normal: 'normal=nmapV(normal,-vViewPosition,vUvB,(texture2D(tLN,vUvB).xyz*2.-1.)*vec3(1.5,1.5,1.));' });
   return M;
 }
@@ -49,9 +49,9 @@ function floretGeo(open, R) {
   const b = new Build();
   if (open) {
     const C = [0.62, 0.30, 0.02], H = 0.0056;
-    b.grid(10, 5, (u, v) => { const a = u * 6.2832, lobe = v > 0.75 ? (0.5 + 0.5 * Math.cos(a * 5)) : 1, r = lerp(0.00042, 0.00062, v) + (v > 0.75 ? 0.0011 * (v - 0.75) * 4 * (0.35 + 0.65 * lobe) : 0); return { p: [Math.cos(a) * r, Math.sin(a) * r, H * v * (v > 0.75 ? 0.94 + 0.10 * lobe : 1)], c: v > 0.6 ? [0.82, 0.44, 0.02] : C, a: [0, 0.03, 0.25, 0.25 + 0.75 * v] }; }, { wrapU: true });
-    b.tube([[0, 0, H * 0.7], [0, 0, H + 0.0010], [0, 0, H + 0.0021]], (t) => 0.00042 * (1 - 0.15 * t), 7, { c: (t) => [0.055 + 0.05 * t, 0.026 + 0.03 * t, 0.018], a: () => [0, 0.02, 0, 1] });
-    for (const s of [-1, 1]) { const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8, a = t * 3.6; pts.push([s * (0.00012 + 0.00062 * (1 - Math.cos(a)) * 0.9), 0, H + 0.0019 + 0.0010 * Math.sin(a) * 0.9 + 0.0004 * t]); } b.tube(pts, (t) => 0.00017 * (1 - 0.35 * t), 5, { c: () => [0.80, 0.42, 0.03], a: () => [0, 0.05, 0.2, 1] }); }
+    b.grid(10, 4, (u, v) => { const a = u * 6.2832, lobe = v > 0.75 ? (0.5 + 0.5 * Math.cos(a * 5)) : 1, r = lerp(0.00042, 0.00062, v) + (v > 0.75 ? 0.0011 * (v - 0.75) * 4 * (0.35 + 0.65 * lobe) : 0); return { p: [Math.cos(a) * r, Math.sin(a) * r, H * v * (v > 0.75 ? 0.94 + 0.10 * lobe : 1)], c: v > 0.6 ? [0.82, 0.44, 0.02] : C, a: [0, 0.03, 0.25, 0.25 + 0.75 * v] }; }, { wrapU: true });
+    b.tube([[0, 0, H * 0.7], [0, 0, H + 0.0010], [0, 0, H + 0.0021]], (t) => 0.00042 * (1 - 0.15 * t), 6, { c: (t) => [0.055 + 0.05 * t, 0.026 + 0.03 * t, 0.018], a: () => [0, 0.02, 0, 1] });
+    for (const s of [-1, 1]) { const pts = []; for (let k = 0; k <= 5; k++) { const t = k / 5, a = t * 3.6; pts.push([s * (0.00012 + 0.00062 * (1 - Math.cos(a)) * 0.9), 0, H + 0.0019 + 0.0010 * Math.sin(a) * 0.9 + 0.0004 * t]); } b.tube(pts, (t) => 0.00017 * (1 - 0.35 * t), 4, { c: () => [0.80, 0.42, 0.03], a: () => [0, 0.05, 0.2, 1] }); }
   } else {
     b.grid(7, 5, (u, v) => { const a = u * 6.2832, r = 0.00066 * Math.pow(Math.sin(Math.PI * (0.22 + 0.78 * v)), 0.7) * (1 + 0.10 * Math.cos(a * 5)); return { p: [Math.cos(a) * r, Math.sin(a) * r, 0.0030 * v], c: [lerp(0.10, 0.42, v), lerp(0.11, 0.30, v), 0.022], a: [0, 0.03, 0.1, 0.2 + 0.8 * v] }; }, { wrapU: true });
   }
@@ -104,7 +104,7 @@ export class Sunflower {
     const frac = (y) => Math.min(1, Math.max(0, y / maxY)); sb.tube(pts, rad, 14, { vScale: 60, c: (t) => [lerp(0.13, 0.115, t) + 0.05 * (1 - t), 0.165, 0.045], a: (t) => { const p = pts[Math.round(t * 44)]; return [frac(p[1]), 0.05, 0, 0]; } });
     const sm = m.stemFor(), hm = m.hairFor(); this.bends = [sm.userData.bend, hm.userData.bend]; const stem = mesh(sb.geometry(), sm); stem.frustumCulled = false; g.add(stem);
     this.leaves = []; const nl = spec.leaves ?? 7;
-    for (let k = 0; k < nl; k++) { const t = 0.16 + (0.62 * k) / nl + 0.03 * R(), p = c.getPoint(t), a = k * 2.4 + spec.seed + R() * 0.5, S = (spec.leafSize ?? 0.125) * (0.65 + 0.5 * Math.sin(Math.PI * (0.25 + 0.6 * k / nl))) * (0.85 + 0.3 * R()); const lg = new THREE.Group(); const L = 0.035 + 0.03 * R(), el = 0.65 + 0.3 * R(); const pet = new Build(); const e = [0, L * Math.cos(el), L * Math.sin(el)]; pet.tube([[0, 0, 0], [0, L * 0.4, L * 0.5 * Math.sin(el)], e], (q) => 0.0017 - 0.0006 * q, 7, { c: () => [0.13, 0.18, 0.05], a: () => [0, 0.04, 0.1, 1] }); lg.add(mesh(pet.geometry(), m.plain)); const lf = mesh(leafGeo(spec.seed * 13 + k, S), m.leaf); lf.position.set(...e); lf.rotation.x = 0.12 - 0.5 * R(); lg.add(lf);
+    for (let k = 0; k < nl; k++) { const t = 0.14 + (0.52 * k) / nl + 0.03 * R(), p = c.getPoint(t), a = k * 2.4 + spec.seed + R() * 0.5, S = (spec.leafSize ?? 0.125) * (0.65 + 0.5 * Math.sin(Math.PI * (0.25 + 0.6 * k / nl))) * (0.85 + 0.3 * R()); const lg = new THREE.Group(); const L = 0.035 + 0.03 * R(), el = 0.65 + 0.3 * R(); const pet = new Build(); const e = [0, L * Math.cos(el), L * Math.sin(el)]; pet.tube([[0, 0, 0], [0, L * 0.4, L * 0.5 * Math.sin(el)], e], (q) => 0.0017 - 0.0006 * q, 7, { c: () => [0.13, 0.18, 0.05], a: () => [0, 0.04, 0.1, 1] }); lg.add(mesh(pet.geometry(), m.plain)); const lf = mesh(leafGeo(spec.seed * 13 + k, S), m.leaf); lf.position.set(...e); lf.rotation.x = 0.12 - 0.5 * R(); lg.add(lf);
       const inner = new THREE.Group(); inner.add(lg); inner.rotation.set(0, 0, 0); const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)); lg.quaternion.copy(q); inner.rotation.y = a; inner.position.copy(p); g.add(inner); this.leaves.push({ g: inner, p: p.clone(), f: frac(p.y), a, S, L, seed: R() * 6, tip: null, lf }); }
     // Hairs, planted on the stem surface
     const nh = spec.hairs ?? 1500; if (nh) { const hb = new THREE.ConeGeometry(0.000045, 1, 3, 1, true); hb.translate(0, 0.5, 0); hb.setAttribute('aH', new THREE.InstancedBufferAttribute(new Float32Array(nh), 1)); const im = mesh(hb, hm, { instances: nh, cast: false }), d = new THREE.Object3D(); const up = new THREE.Vector3(0, 1, 0);

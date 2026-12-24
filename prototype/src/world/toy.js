@@ -14,13 +14,13 @@ function rope(b, path, r, plies, turns, segs, sides, c, a) {
   let up = Math.abs(T[0].y) > 0.8 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0); const F = T.map((t) => { const B = t.clone().cross(up).normalize(), N = B.clone().cross(t).normalize(); up = N; return [N, B]; });
   for (let q = 0; q < plies; q++) { const pts = P.map((p, k) => { const th = (q / plies) * TW + (k / segs) * turns * TW; return p.clone().addScaledVector(F[k][0], Math.cos(th) * r).addScaledVector(F[k][1], Math.sin(th) * r).toArray(); }); b.tube(pts, () => r * 1.08, sides, { c, a, uScale: 1, vScale: 1 / (r * 8), cap: true }); }
 }
-export function makeToy(T, renderer, { colour = [0.030, 0.105, 0.33], uv = 0.09, seed = 3, seams = true, detail = 1 } = {}) {
+export function makeToy(T, renderer, { colour = [0.038, 0.100, 0.245], uv = 0.09, seed = 3, seams = true, detail = 1 } = {}) {
   const g = new THREE.Group(), R = rng(seed);
   const wear = bakeImage(renderer, /* glsl */`void main(){ vec2 u=v*vec2(7.,6.); float n=fb(u,0.,6), m=fb(u*3.+4.,0.,5); float ridge=pow(1.-abs(fb(u*1.3+7.,0.,4)*2.-1.),5.); float fade=smoothstep(.42,.72,n)*.75+ridge*.45; float dirt=smoothstep(.50,.72,m)*.8+smoothstep(.10,.0,min(v.y,1.-v.y))*.6; float damp=smoothstep(.45,.60,fb(u*.8+2.,0.,4)); o=vec4(fade,dirt,damp,n); }`, 1024, 1024);
   const body = new Build(); body.grid(96, 72, (u, v) => { const a = u * TW; let lift = 0; const sd = Math.min(u, 1 - u) * TW * radius(v); if (seams) lift += 0.0017 * Math.exp(-((sd / 0.0045) ** 2)) + 0.0006 * Math.sin(v * 190) * Math.exp(-((sd / 0.012) ** 2)); lift += 0.0011 * Math.sin(v * 31 + 4 * Math.sin(a)) * Math.sin(a * 2 + 1); return { p: surfaceAt(v, a, lift) }; }, { wrapU: true, flip: false });
   const cm = banded(new THREE.MeshStandardMaterial({ roughness: 0.95, side: THREE.DoubleSide }), { key: 'canvas' + uv, uv, uniforms: { tC: { value: T.canvas.map }, tCN: { value: T.canvas.nrm }, tWear: { value: wear }, uDye: { value: new THREE.Vector3(...colour) } },
     pars: 'uniform sampler2D tC,tCN,tWear; uniform vec3 uDye; vec2 cuv;',
-    albedo: /* glsl */`{ cuv=vUvB*vec2(32.,36.); vec4 w=texture2D(tWear,vUvB); vec4 a=texture2D(tC,cuv); float hh=texture2D(tCN,cuv).a; vec3 dye=mix(uDye,uDye*1.35+vec3(.115,.12,.115),w.r*.75*(.35+.9*hh)); dye=mix(dye,vec3(.21,.145,.085),w.g*.62*(1.3-hh)); dye*=mix(1.,.52,w.b); diffuseColor.rgb=dye*a.rgb*a.rgb*1.7; bandUV*=(.7+.6*w.r)*mix(1.,.6,w.b); bAO=.45+.55*smoothstep(.45,.62,hh); bRough=mix(.95,.62,w.b); }`,
+    albedo: /* glsl */`{ cuv=vUvB*vec2(32.,36.); vec4 w=texture2D(tWear,vUvB); vec4 a=texture2D(tC,cuv); float hh=texture2D(tCN,cuv).a; vec3 dye=mix(uDye,uDye*1.3+vec3(.15,.155,.15),w.r*.85*(.35+.9*hh)); dye=mix(dye,vec3(.20,.14,.085),w.g*.75*(1.25-hh)); dye*=mix(1.,.45,w.b); diffuseColor.rgb=dye*a.rgb*a.rgb*1.7; bandUV*=(.7+.6*w.r)*mix(1.,.6,w.b); bAO=.45+.55*smoothstep(.45,.62,hh); bRough=mix(.95,.62,w.b); }`,
     normal: 'normal=nmapV(normal,-vViewPosition,cuv,(texture2D(tCN,cuv).xyz*2.-1.)*vec3(1.2,1.2,1.));' });
   g.add(mesh(body.geometry(), cm));
   if (seams) {

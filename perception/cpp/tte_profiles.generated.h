@@ -90,9 +90,9 @@ namespace HoneybeeCinematic {
   constexpr float LuvpIntermediateSd = 0.18f;
   constexpr float LuvpLargeMean = 0.78f;
   constexpr float LuvpLargeSd = 0.16f;
-  constexpr float BlurScale = 0.45f;
-  constexpr float SigmaDeg = 0.36308506962312814f;
-  constexpr float ChromaticSigmaDeg = 1.0892552088693845f;
+  constexpr float BlurScale = 0.18f;
+  constexpr float SigmaDeg = 0.14523402784925127f;
+  constexpr float ChromaticSigmaDeg = 0.4357020835477538f;
 }
 
 namespace HarrisHawkResearch {
