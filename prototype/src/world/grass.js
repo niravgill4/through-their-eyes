@@ -30,9 +30,9 @@ export function makeGrass(T, q) {
   let placed = 0, tries = 0;
   while (placed < q.grass && tries++ < q.grass * 12) {
     // clump centre, denser near the route between gate and flowers
-    const far = R() < 0.30; let x, z;
+    const far = R() < 0.36; let x, z;
     if (far) { const a = R() * 6.283, r = 6 + 34 * R() ** 1.25; x = Math.cos(a) * r; z = Math.sin(a) * r; } else { const r = 8.5 * R() ** 0.85, a = R() * 6.283; x = Math.cos(a) * r * 0.8; z = 2.6 + Math.sin(a) * r * 0.85; }
-    const d = grassDensity(x, z); if (R() > d) continue;
+    let d = grassDensity(x, z); if (far) d = Math.max(d, 0.16 * (1 - Math.min(1, washProfile(x, z) * 3))); if (R() > d) continue;
     const near = Math.hypot(x, z) < 0.8; const n = far ? 14 : near ? 8 + R() * 12 : 14 + R() * 22; const tall = (0.20 + 0.36 * R() ** 1.4) * (0.55 + 0.55 * d) * (near ? 0.62 : 1) * (z < 0.1 ? 0.7 : 1); const dry = clamp(0.30 + 0.85 * fbm(x * 0.7 + 20, z * 0.7, 3) + (R() - 0.5) * 0.7 - 0.05); const spread = far ? 0.16 : 0.055;
     for (let i = 0; i < n; i++) {
       const a = R() * 6.283, rr = spread * Math.sqrt(R()), bx = x + Math.cos(a) * rr, bz = z + Math.sin(a) * rr, c = put(bx, bz, far); const y = height(bx, bz) - 0.004;
@@ -60,7 +60,7 @@ export function makeGrass(T, q) {
     let c = new THREE.Vector3(); const n = g.instanceCount; for (let i = 0; i < n; i++) c.add(new THREE.Vector3(A[0][i * 4], A[0][i * 4 + 1], A[0][i * 4 + 2])); c.divideScalar(n); let r = 0; for (let i = 0; i < n; i++) r = Math.max(r, Math.hypot(A[0][i * 4] - c.x, A[0][i * 4 + 2] - c.z)); g.boundingSphere = new THREE.Sphere(c, r + 0.9); return g; };
   for (const c of cells.values()) {
     if (c.P.length) { const m = mesh(inst(c.far ? stripFar : strip, [c.P, c.Q, c.R]), bladeMat, { cast: !c.far }); m.userData.kind = 'grass'; group.add(m); }
-    if (c.S[0].length) { const m = mesh(inst(seedB, c.S), seedMat); m.userData.kind = 'grass'; group.add(m); }
+    if (c.S[0].length) { const m = mesh(inst(seedB, c.S), seedMat, { cast: Math.hypot(c.S[0][0], c.S[0][2]) < 4 }); m.userData.kind = 'grass'; group.add(m); }
   }
   group.userData = { drops, blades: placed };
   return group;

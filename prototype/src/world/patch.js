@@ -12,7 +12,7 @@ import { dropUniforms, solidDropMaterial, grassDrops, beadsOn, hangingDrop } fro
 import { windUniforms } from './wind.js';
 import { height, rng } from './terrain-shape.js';
 export const QUALITY = {
-  low: { terrain: 200, grass: 26000, bladeSegs: 3, stones: 2600, bushes: 160, shadow: 1024, tex: 512, samples: 0, low: true },
+  low: { terrain: 200, grass: 26000, bladeSegs: 3, stones: 2600, bushes: 160, shadow: 1024, tex: 512, samples: 2, low: true },
   medium: { terrain: 280, grass: 52000, bladeSegs: 5, stones: 6000, bushes: 220, shadow: 2048, tex: 1024, samples: 4 },
   high: { terrain: 340, grass: 95000, bladeSegs: 7, stones: 11000, bushes: 320, shadow: 2048, tex: 1024, samples: 4 },
   ultra: { terrain: 420, grass: 150000, bladeSegs: 8, stones: 18000, bushes: 420, shadow: 4096, tex: 2048, samples: 4 },
@@ -20,7 +20,7 @@ export const QUALITY = {
 /** Builds the whole flower patch. Order matters: textures, sky, land, plants, then one capture for the water drops. */
 export async function buildPatch(renderer, qName, progress = () => {}) {
   const q = QUALITY[qName], scene = new THREE.Scene(), W = { scene, q, flowers: [] }; const step = async (n, s) => { progress(n, s); await new Promise((r) => setTimeout(r, 0)); };
-  await step(0.05, 'Mixing sand and pigment'); const T = (W.T = makeTextures(renderer, q.tex)); T.time = windUniforms.uTime;
+  await step(0.05, 'Mixing sand and pigment'); const T = (W.T = makeTextures(renderer, q.tex)); T.time = windUniforms.uTime; T.low = !!q.low;
   await step(0.25, 'Raising the mountains'); const { sky, env } = bakeSky(renderer, 1); scene.add(sky); W.sky = sky; scene.environment = env; scene.environmentIntensity = 0.95;
   W.suns = []; for (const [ext, res] of [[0.55, q.shadow], [3.2, q.shadow], [17, q.shadow]]) { const L = new THREE.DirectionalLight(new THREE.Color(1, 0.915, 0.79), 4.1); L.castShadow = true; const c = L.shadow.camera; c.left = c.bottom = -ext; c.right = c.top = ext; c.near = 0.1; c.far = 60; L.shadow.mapSize.set(res, res); L.shadow.bias = -0.00002 - ext * 0.000022; L.shadow.normalBias = ext * 0.0016; L.shadow.radius = ext < 1 ? 1.6 : 1; L.userData = { ext, res }; scene.add(L, L.target); W.suns.push(L); }
   await step(0.40, 'Cutting the wash'); W.ground = makeGround(T, q); scene.add(W.ground); const props = makeProps(T, q); scene.add(props.group); W.cover = makeCover(T, q); scene.add(W.cover); W.colliders = props.colliders; W.props = props.group;

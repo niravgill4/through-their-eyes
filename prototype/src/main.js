@@ -38,7 +38,7 @@ class Game {
     if (save) saveSettings(s); if (k === 'quality' && save) { this.save(); try { sessionStorage.setItem('tte.settingsOpen', '1'); } catch { /* fine */ } location.reload(); }
   }
   // ---- flow
-  titlePose() { this.mode = 'title'; this.animal = 'dog'; this.cam.position.set(0.62, height(0.62, 1.35) + 0.36, 1.35); this.cam.lookAt(-0.62, 0.70, -0.9); this.cam.updateMatrixWorld(); }
+  titlePose() { this.mode = 'title'; this.muzzle.visible = this.body.visible = false; this.animal = 'dog'; this.cam.position.set(0.62, height(0.62, 1.35) + 0.36, 1.35); this.cam.lookAt(-0.62, 0.70, -0.9); this.cam.updateMatrixWorld(); }
   toTitle(stop = true) { if (stop) this.save(); this.input.active = false; this.input.unlock(); this.saved = loadGame(); this.unfreeze(); this.titlePose(); this.nearNow = this.fovNow = undefined; this.fov(); this.started = false; this.trans = null; this.ui.close(); this.ui.tags(); this.ui.go(this.ui.title); }
   begin(how) {
     this.sound.start(); this.ui.close(); this.trans = null; this.nearNow = this.fovNow = undefined; if (how === 'new' || how === 'free') { clearGame(); this.reset(); if (how === 'free') { this.story.free = true; this.story.stage = 'learn'; } } else if (this.saved) this.restore(this.saved); this.started = true; this.mode = 'play'; this.input.active = true; this.input.lock(); this.fov(); this.canvas.focus?.();

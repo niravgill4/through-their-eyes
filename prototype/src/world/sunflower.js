@@ -75,9 +75,9 @@ export function makeHead(T, o) {
   const N = o.hero ? 400 : 230, c = o.rd / Math.sqrt(N), dm = new THREE.Object3D(), col = new THREE.Color(), openList = [], budList = [];
   for (let k = 0; k < N; k++) { const r = c * Math.sqrt(k + 0.5), a = k * 2.399963, f = r / o.rd; (f > 0.60 && f < 0.93 ? openList : budList).push([Math.cos(a) * r, Math.sin(a) * r, f, a]); }
   for (const [list, geo, open] of [[openList, florets.open, true], [budList, florets.bud, false]]) {
-    const im = mesh(geo, m.plain, { instances: list.length });
+    const im = mesh(geo, m.plain, { instances: list.length, cast: o.hero });
     list.forEach(([x, y, f, a], i) => { const z = 0.0034 * (1 - f * f) - 0.0008; const tilt = f * 0.42; dm.position.set(x, y, z); dm.up.set(0, 1, 0); dm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(Math.cos(a) * tilt + (R() - 0.5) * 0.14, Math.sin(a) * tilt + (R() - 0.5) * 0.14, 1).normalize()); dm.rotateZ(R() * 6.28); const s = open ? 0.82 + 0.35 * R() : (f > 0.9 ? 0.7 : 0.72 + 0.55 * f + 0.1 * R()) * (c / 0.00092); dm.scale.setScalar(s); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); const t = 0.8 + 0.35 * R(); if (open) col.setRGB(t, t, t); else col.setRGB(t * (0.75 + f), t * (1.05 + 0.2 * f), t); im.setColorAt(i, col); });
-    im.frustumCulled = false; g.add(im);
+    g.add(im);
   }
   // Pollen: spiny grains, drawn at 38 micrometres. Only visible at landing distance.
   if (o.hero) {

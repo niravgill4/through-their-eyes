@@ -97,7 +97,9 @@ export function banded(mat, opts = {}) {
     sh.vertexShader = vert(sh.vertexShader).replace('#include <normal_vertex>', '#include <normal_vertex>\n vWN=inverseTransformDirection(transformedNormal,viewMatrix);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + FPARS + (opts.pars ?? ''))
-      .replace('#include <color_fragment>', `#include <color_fragment>\n float bandUV=${(opts.uv ?? 0.05).toFixed(4)}; vec3 bTrans=vec3(0.); float bTransUV=0.; float bAO=1.; float bRough=roughness;\n` + (opts.albedo ?? ''))
+      .replace('#include <color_fragment>', `#include <color_fragment>\n float bandUV=${(opts.uv ?? 0.05).toFixed(4)}; vec3 bTrans=vec3(0.); float bTransUV=0.; float bAO=1.; float bRough=roughness;\n` + (opts.albedo ?? '') +
+        // Sliver triangles can extrapolate varyings far outside their range; no surface reflects more than it receives.
+        '\n diffuseColor.rgb=clamp(diffuseColor.rgb,0.,1.); bandUV=clamp(bandUV,0.,1.); bTrans=clamp(bTrans,0.,1.); bTransUV=clamp(bTransUV,0.,1.); bAO=clamp(bAO,0.,1.); bRough=clamp(bRough,.04,1.);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = bRough;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (opts.normal ?? ''))
       .replace('#include <lights_fragment_begin>', LIGHTS)

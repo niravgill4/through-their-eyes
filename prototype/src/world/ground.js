@@ -51,10 +51,11 @@ export function makeGround(T, q) {
     const geoR = rockBuild(v * 3.1 + 1, noise3, 1, [1, 0.62 + 0.08 * v, 0.8], 0.24).geometry(); const n = Math.round(q.stones / 4); const im = mesh(geoR, rmat, { instances: n, cast: false });
     for (let i = 0; i < n; i++) {
       const u = R(); const near = u < 0.55; const a = R() * 6.283, rr = near ? 0.03 + 1.5 * R() ** 0.9 : 0; let x = near ? Math.cos(a) * rr : (R() - 0.5) * 16, z = near ? 0.2 + Math.sin(a) * rr : washCentre(x) + (R() - 0.5) * 5;
+      if (!near && u > 0.86) { x = 1 + (R() - 0.5) * 16; z = 11.5 + (R() - 0.5) * 9; } else if (!near && u > 0.80) { x = (R() - 0.5) * 22; z = -9 + (R() - 0.5) * 7; }
       const s = near ? 0.0009 + 0.0032 * R() ** 4 + (R() < 0.03 ? 0.006 * R() : 0) : 0.004 + 0.028 * R() ** 5; dm.position.set(x, height(x, z) + s * 0.12, z); dm.rotation.set(R() * 0.7, R() * 6.28, R() * 0.7); dm.scale.setScalar(s); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix);
-      const t = R(); col.setRGB(0.75 + 0.5 * t, 0.72 + 0.45 * t, 0.7 + 0.42 * t); if (R() < 0.15) col.multiplyScalar(0.4); im.setColorAt(i, col);
+      const t = R(); col.setRGB(0.75 + 0.5 * t, 0.72 + 0.45 * t, 0.7 + 0.42 * t); if (R() < 0.15) col.multiplyScalar(0.6); im.setColorAt(i, col);
     }
-    im.frustumCulled = false; group.add(im);
+    group.add(im);
   }
   return group;
 }

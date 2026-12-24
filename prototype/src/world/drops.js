@@ -17,7 +17,7 @@ void main(){ vec3 N=normalize(vN), V=normalize(vP-cameraPosition); float c=max(d
   if(uUnder.a>=0.){ float side=dot(N,S); float ca=pow(clamp(.5-.5*side+.15,0.,1.),2.); float down=smoothstep(.25,-.45,dot(r2,vUp)); vec4 under=uUnder*(.30+2.6*ca*ca+.35*c); inside=mix(inside*.9,under,max(down,.55)); inside*=mix(.50,1.,smoothstep(.10,.55,c)); }
   vec4 sun=vec4(1.,.93,.80,.70)*(pow(max(dot(R,S),0.),2600.)*70.+pow(max(dot(r2,S),0.),420.)*7.);
   vec4 o=mix(inside*mix(.55,1.,smoothstep(.0,.45,c)),refl,F)+sun; o=mix(uHaze,o,exp(-uHazeK*length(vP-cameraPosition))); gl_FragColor=min(o,vec4(40.)); }`;
-const lens = (a = 16, b = 11) => new THREE.SphereGeometry(1, a, b);
+const lens = (a = 12, b = 8) => new THREE.SphereGeometry(1, a, b);
 const u = (under) => ({ ...sharedUniforms, tEnv: dropUniforms.tEnv, uUnder: { value: under ?? new THREE.Vector4(0, 0, 0, -1) } });
 // under: four-band reflectance of the surface a bead rests on, or nothing for a free drop
 export function solidDropMaterial(under) {
@@ -28,7 +28,7 @@ export function solidDropMaterial(under) {
     p=modelMatrix*p; vN=normalize(mat3(modelMatrix)*n); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }`, fragmentShader: FS });
 }
 export function grassDrops(list) {
-  const src = lens(10, 7), g = new THREE.InstancedBufferGeometry(); g.index = src.index; for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, src.attributes[k]);
+  const src = lens(8, 5), g = new THREE.InstancedBufferGeometry(); g.index = src.index; for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, src.attributes[k]);
   const P = [], Q = [], R = [], S = []; for (const [p, q, r, s] of list) { P.push(...p); Q.push(...q); R.push(...r); S.push(s); }
   g.setAttribute('aP', new THREE.InstancedBufferAttribute(new Float32Array(P), 4)); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(new Float32Array(Q), 4)); g.setAttribute('aR', new THREE.InstancedBufferAttribute(new Float32Array(R), 4)); g.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(S), 1)); g.instanceCount = S.length;
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u(), toneMapped: false, vertexShader: `attribute float aS; varying vec3 vN,vP,vUp; ${windGLSL} ${BLADE}
