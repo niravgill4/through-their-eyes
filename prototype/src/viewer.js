@@ -1,0 +1,9 @@
+// Development only: render the patch from a given pose. Used by tools/shot.mjs.
+import * as THREE from 'three';
+import { buildPatch, captureCube, updatePatch, fitShadows } from './world/patch.js';
+import { Post } from './render/post.js';
+const P = new URLSearchParams(location.search), w = +(P.get('w') ?? 1280), h = +(P.get('h') ?? 720);
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), powerPreference: 'high-performance', preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(w, h); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.info.autoReset = false; renderer.debug.onShaderError = (gl, p, vs, fs) => { console.error('SHADER ' + gl.getShaderInfoLog(vs) + gl.getShaderInfoLog(fs) + gl.getProgramInfoLog(p)); };
+const W = await buildPatch(renderer, P.get('q') ?? 'medium'); const post = new Post(renderer); post.setSize(w, h, w, h, 4); captureCube(W, renderer);
+window.shot = (o) => { const cam = new THREE.PerspectiveCamera(o.fov ?? 62, w / h, o.near ?? 0.02, 3000); cam.position.set(...o.pos); cam.lookAt(...o.at); cam.updateMatrixWorld(); updatePatch(W, o.t ?? 3, 0); if (o.pollen) for (const f of W.flowers) if (f.head.userData.pollen) f.head.userData.pollen.visible = true; W.bee.visible = !o.nobee; const f = new THREE.Vector3(...o.at).sub(cam.position).normalize(); fitShadows(W, cam, f); W.sky.position.set(0, 0, 0); renderer.info.reset(); renderer.setRenderTarget(post.scene); renderer.clear(); renderer.render(W.scene, cam); const info = { ...renderer.info.render }; Object.assign(post.opts, { species: o.sp ?? 'human', preset: 'cinematic', animal: o.sp ? 1 : 0, split: o.split ?? 0 }); post.setPreset(o.preset ?? 'cinematic'); renderer.setRenderTarget(null); post.render(cam); return info; };
+window.W = W; window.ready = true;
