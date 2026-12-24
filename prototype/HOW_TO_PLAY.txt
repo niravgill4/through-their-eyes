@@ -1,0 +1,21 @@
+THROUGH THEIR EYES: the flower patch
+
+1. Extract the whole folder from the zip. Do not run it from inside the zip.
+2. Open ThroughTheirEyes.exe.
+   The program is not signed, so Windows may show "Windows protected your PC". Choose More info, then Run anyway.
+3. Choose Begin. Click once if the mouse does not look around.
+
+Walk          W A S D          Look          Mouse
+Sprint        Shift            Sniff (dog)   F
+Pick up, drop E                Change animal Tab
+Climb, take off (bee) Space    Descend (bee) Q
+Compare       hold C or the right mouse button
+Split view    X, then move the mouse. While comparing: 1 color, 2 detail, 3 all
+Hint          H                Photo mode    P, then Enter saves a matched pair
+Pause         Esc              Fullscreen    F11
+Frame rate    F3
+
+A gamepad works too. The pause screen lists its buttons.
+
+If it runs slowly: Settings, Picture, Quality, Low. The game also lowers its own resolution when frames are slow.
+Progress and settings are kept on this computer. The game never uses the network, except when you open a source link.
