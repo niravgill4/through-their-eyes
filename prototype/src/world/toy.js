@@ -7,7 +7,7 @@ import { Build } from './geo.js';
 export const TOY = { len: 0.24, r: 0.034 };
 const TW = Math.PI * 2;
 function radius(t) { const e = Math.min(t, 1 - t); return TOY.r * Math.pow(Math.min(1, e / 0.085), 0.42) * (1 + 0.035 * Math.sin(t * 9 + 1) - 0.05 * Math.sin(Math.PI * t)); }
-function surfaceAt(t, a, lift = 0) { const r = radius(t) * (1 + 0.03 * Math.sin(a * 3 + t * 5) + 0.02 * Math.sin(a * 7 - t * 17)) + lift; return [(t - 0.5) * TOY.len, Math.cos(a) * r, Math.sin(a) * r]; }
+function surfaceAt(t, a, lift = 0) { const r = radius(t) * (1 + 0.022 * Math.sin(a * 3 + t * 5) + 0.010 * Math.sin(a * 7 - t * 17)) + lift; return [(t - 0.5) * TOY.len, Math.cos(a) * r, Math.sin(a) * r]; }
 function rope(b, path, r, plies, turns, segs, sides, c, a) {
   // path(t) -> Vector3. Each ply is a tube wound round the path.
   const P = [], T = []; for (let k = 0; k <= segs; k++) P.push(path(k / segs)); for (let k = 0; k <= segs; k++) T.push(P[Math.min(k + 1, segs)].clone().sub(P[Math.max(k - 1, 0)]).normalize());
@@ -26,7 +26,7 @@ export function makeToy(T, renderer, { colour = [0.038, 0.100, 0.245], uv = 0.09
   if (seams) {
     const tw = new Build(), tone = [0.50, 0.40, 0.26]; const cc = () => tone, aa = () => [0, 0.11, 0.1, 1]; const n = 27;
     for (let k = 0; k < n; k++) { const t0 = 0.10 + (0.80 * k) / n, broken = k > 11 && k < 16; const v0 = new THREE.Vector3(), jit = (R() - 0.5) * 0.004; const s = 0.0052 + 0.0008 * R();
-      const f = (q) => { const a = ((q - 0.5) * 2 * s) / radius(t0), h = 0.0026 + 0.00125 * Math.sin(Math.PI * q) - (q < 0.08 || q > 0.92 ? 0.0021 : 0); let loose = 0; if (broken) loose = 0.0042 * Math.sin(Math.PI * q) * (k % 2 ? 1 : 0.6); const p = surfaceAt(t0 + (q - 0.5) * 0.022 + jit, a, h + loose); return v0.clone().fromArray(p); };
+      const f = (q) => { const a = ((q - 0.5) * 2 * s) / radius(t0), h = -0.0004 + 0.0040 * Math.pow(Math.sin(Math.PI * Math.min(Math.max(q, 0), 1)) + 1e-9, 0.42); let loose = 0; if (broken) loose = 0.0042 * Math.sin(Math.PI * q) * (k % 2 ? 1 : 0.6); const p = surfaceAt(t0 + (q - 0.5) * 0.022 + jit, a, h + loose); return v0.clone().fromArray(p); };
       const wob = f; const sh = 0.8 + 0.4 * R(); rope(tw, wob, 0.00036, 3, 3.1 + R() * 0.4, 44 * detail, 9, () => tone.map((x) => x * sh), aa); }
     // loose ends and frayed yarns
     const fr = new Build(); for (let i = 0; i < 230; i++) { const near = R() < 0.6, t = near ? 0.50 + 0.10 * (R() - 0.5) * 2 : 0.09 + 0.82 * R(), a0 = (R() - 0.5) * (near ? 0.42 : 0.30), L = 0.003 + (near ? 0.014 : 0.006) * R() * R(), cu = (R() - 0.5) * 9, dx = (R() - 0.5) * 1.4, p0 = surfaceAt(t, a0, 0.0015), sd = Math.sign(a0) || 1; const pts = []; for (let k = 0; k <= 9; k++) { const q = k / 9, s = q * L; pts.push([p0[0] + dx * s + 0.12 * L * Math.sin(cu * q), p0[1] + s * (0.9 - 0.75 * q) * 0.9, p0[2] + sd * s * 0.7 + 0.12 * L * Math.cos(cu * q) - 0.12 * L]); } const blue = R() < 0.55, k = 0.8 + 0.5 * R(); fr.tube(pts, (q) => (blue ? 0.000085 : 0.00006) * (1 - 0.5 * q), 5, { c: () => (blue ? [0.10 * k, 0.19 * k, 0.40 * k] : [0.55 * k, 0.46 * k, 0.32 * k]), a: () => [0, 0.10, 0.5, 1] }); }

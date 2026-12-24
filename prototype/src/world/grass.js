@@ -17,7 +17,7 @@ void blade(float t, out vec3 p, out vec3 tg, out vec2 side){
 export function grassDensity(x, z) {
   const w = washProfile(x, z); let d = 1 - smooth(0.12, 0.55, w);
   d *= 0.45 + 1.1 * smooth(0.33, 0.58, fbm(x * 1.15 + 3, z * 1.15, 3));
-  d *= smooth(0.10, 0.42, Math.hypot(x - 0.10, (z - 0.34) * 1.1)); // clearing where the toy lies
+  d *= smooth(0.10, 0.42, Math.hypot(x + 0.02, (z - 0.34) * 1.1)); // clearing where the toy lies
   const path = 1 - smooth(0.12, 0.5, Math.abs(x - 0.25 * Math.sin(z * 0.7)) ) * 1; if (z > 0.3) d *= 1 - 0.5 * path * smooth(0.4, 2.5, z);
   d *= 1 - 0.8 * smooth(7.2, 8.6, z) * (1 - smooth(11, 13, z)); // trampled at the gate
   return clamp(d);

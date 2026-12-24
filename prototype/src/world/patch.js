@@ -12,9 +12,9 @@ import { dropUniforms, solidDropMaterial, grassDrops, beadsOn, hangingDrop } fro
 import { windUniforms } from './wind.js';
 import { height, rng } from './terrain-shape.js';
 export const QUALITY = {
-  low: { terrain: 200, grass: 16000, bladeSegs: 4, stones: 2600, bushes: 120, shadow: 1024, tex: 512, samples: 0, low: true },
-  medium: { terrain: 280, grass: 38000, bladeSegs: 5, stones: 6000, bushes: 220, shadow: 2048, tex: 1024, samples: 4 },
-  high: { terrain: 340, grass: 80000, bladeSegs: 7, stones: 11000, bushes: 320, shadow: 2048, tex: 1024, samples: 4 },
+  low: { terrain: 200, grass: 26000, bladeSegs: 3, stones: 2600, bushes: 160, shadow: 1024, tex: 512, samples: 0, low: true },
+  medium: { terrain: 280, grass: 52000, bladeSegs: 5, stones: 6000, bushes: 220, shadow: 2048, tex: 1024, samples: 4 },
+  high: { terrain: 340, grass: 95000, bladeSegs: 7, stones: 11000, bushes: 320, shadow: 2048, tex: 1024, samples: 4 },
   ultra: { terrain: 420, grass: 150000, bladeSegs: 8, stones: 18000, bushes: 420, shadow: 4096, tex: 2048, samples: 4 },
 };
 /** Builds the whole flower patch. Order matters: textures, sky, land, plants, then one capture for the water drops. */

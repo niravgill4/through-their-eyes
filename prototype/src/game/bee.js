@@ -34,7 +34,9 @@ export class LeafHost {
 export class Bee {
   constructor(W) { this.W = W; this.hosts = [...W.flowers.map((f) => (f.host = new HeadHost(f))), (W.toyHost = new ToyHost(W.toy))]; this.leafHosts = W.flowers.flatMap((f) => f.leaves.map((L) => new LeafHost(L))); this.p = new THREE.Vector3(); this.v = new THREE.Vector3(); this.events = []; this.n = new THREE.Vector3(0, 1, 0); this.cool = 0; this.reset(); }
   reset() { this.sit(this.W.toyHost, [0.30, 0.0], { yaw: this.W.toy.rotation.y - Math.PI / 2, pitch: 0.06 }); this.v.set(0, 0, 0); this.roll = 0; }
-  sit(host, s, look) { this.on = { host, s: [...s] }; if (look) { this.yaw = look.yaw; this.pitch = look.pitch; } this.land = 1; this.v.set(0, 0, 0); this.place(); }
+  sit(host, s, look) { this.on = { host, s: [...s] }; this.gaze = look || host.kind !== 'flower' ? 0 : 1; if (look) { this.yaw = look.yaw; this.pitch = look.pitch; } this.land = 1; this.v.set(0, 0, 0); this.place(); }
+  // After touchdown the head lifts from the surface to look across it. Any look input takes over at once.
+  settleGaze(dt, moved) { if (!this.gaze) return; if (moved) { this.gaze = 0; return; } this.gaze = Math.max(0, this.gaze - dt / 1.5); const n = this.n, up = v1.set(0, 1, 0).addScaledVector(n, -n.y).normalize().multiplyScalar(0.86).addScaledVector(n, -0.40).normalize(); const yaw = Math.atan2(n.x, n.z), pitch = Math.min(1.02, Math.asin(up.y)); const k = 1 - Math.exp(-3.2 * dt); let d = yaw - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * k; this.pitch += (pitch - this.pitch) * k; }
   place() { this.on.host.point(this.on.s, this.p, this.n); this.p.addScaledVector(this.n, BEE.eye); }
   launch() { if (!this.on) return; const n = this.n.clone(); this.v.copy(n).multiplyScalar(0.38); this.v.y += 0.16; this.p.addScaledVector(n, 0.006); if (this.on.host.f) this.on.host.f.kickV.addScaledVector(n, -0.05); this.on = null; this.cool = 0.55; this.events.push(['launch']); }
   safeSpots() { return [this.W.toyHost, ...this.hosts.filter((h) => h.kind === 'flower')]; }
@@ -42,6 +44,7 @@ export class Bee {
     this.cool = Math.max(0, this.cool - dt); this.yaw -= cmd.look[0]; this.pitch = clamp(this.pitch - cmd.look[1] * (opt.invertFlight ? -1 : 1), -1.45, 1.35);
     const [mx, my] = cmd.move, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     if (this.on) {
+      this.settleGaze(dt, Math.abs(cmd.look[0]) + Math.abs(cmd.look[1]) > 0.004);
       const f = v1.set(-sy * cp, sp, -cy * cp), r = v2.set(cy, 0, -sy); const up = v3.copy(this.n); const face = f.clone().addScaledVector(up, -f.dot(up)); if (face.lengthSq() < 0.05) { face.set(0, 1, 0).addScaledVector(up, -up.y); } face.normalize(); const side = face.clone().cross(up).normalize(); if (side.dot(r) < 0) side.negate();
       const d = face.multiplyScalar(my).add(side.multiplyScalar(mx)); const amt = Math.min(1, d.length()); if (amt > 0.05) { d.normalize().multiplyScalar(0.021 * (cmd.fast ? 1.9 : 1) * amt * dt); this.on.host.walk(this.on.s, d); this.walked = (this.walked ?? 0) + d.length(); if (this.walked > 0.0035) { this.walked = 0; this.events.push(['tarsus']); } } this.walking = amt;
       this.place(); this.roll *= Math.exp(-6 * dt); if (cmd.up || cmd.useHit) this.launch(); return;

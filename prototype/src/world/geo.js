@@ -15,7 +15,7 @@ export class Build {
         const i0 = i > 0 ? i - 1 : wrapU ? nu - 1 : 0, i1 = i < nu ? i + 1 : wrapU ? 1 : nu;
         const a = at(i0, j), b = at(i1, j), c = at(i, Math.max(j - 1, 0)), d = at(i, Math.min(j + 1, nv));
         const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], X = d[0] - c[0], Y = d[1] - c[1], Z = d[2] - c[2];
-        n = [y * Z - z * Y, z * X - x * Z, x * Y - y * X]; const l = Math.hypot(...n) || 1; const s = flip ? -1 : 1; n = n.map((q) => (q / l) * s);
+        n = [y * Z - z * Y, z * X - x * Z, x * Y - y * X]; const l = Math.hypot(...n), s = flip ? -1 : 1; n = l > 1e-16 ? n.map((q) => (q / l) * s) : [0, 0, 1]; // pinched tips have no slope of their own
       }
       this.vert(r.p, n, r.u ?? i / nu, r.v ?? j / nv, r.c, r.a);
     }

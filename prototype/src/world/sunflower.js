@@ -18,7 +18,7 @@ export function sunflowerMaterials(T) {
   }));
   M.plain = banded(new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide, vertexColors: true }), {
     key: 'fplain', uv: 0.04, vpars: 'attribute vec4 aA; uniform vec4 uBend;', local: 'vT=aA;', uniforms: { uBend: { value: new THREE.Vector4() } },
-    albedo: 'bandUV=vT.y; bTrans=diffuseColor.rgb*vT.z; bAO=vT.w; bRough=.55;' });
+    albedo: 'bandUV=vT.y; bTrans=diffuseColor.rgb*vT.z; bAO=vT.w; bRough=.62; diffuseColor.rgb*=.80+.36*vnB(vLP.xy*9000.+vLP.z*7000.);' });
   M.stemFor = () => { const u = { uBend: { value: new THREE.Vector4() } }; const m = banded(new THREE.MeshStandardMaterial({ roughness: 0.6, vertexColors: true, side: THREE.DoubleSide }), {
     key: 'stem', uv: 0.045, uniforms: u, vpars: 'attribute vec4 aA; uniform vec4 uBend;', local: 'vT=aA;', world: 'wp.xyz+=uBend.xyz*aA.x*aA.x;',
     albedo: '{ float st=sin(vUvB.x*6.283*9.)*.5+.5; float n=hash1(floor(vWP*2600.)); diffuseColor.rgb*=.78+.28*st+.10*n; bTrans=diffuseColor.rgb*vT.y; bRough=.58; bAO=mix(.4,1.,smoothstep(0.,.12,vT.x)); }' }); m.userData.bend = u.uBend.value; return m; };
@@ -53,7 +53,9 @@ function floretGeo(open, R) {
     b.tube([[0, 0, H * 0.7], [0, 0, H + 0.0010], [0, 0, H + 0.0021]], (t) => 0.00042 * (1 - 0.15 * t), 6, { c: (t) => [0.055 + 0.05 * t, 0.026 + 0.03 * t, 0.018], a: () => [0, 0.02, 0, 1] });
     for (const s of [-1, 1]) { const pts = []; for (let k = 0; k <= 5; k++) { const t = k / 5, a = t * 3.6; pts.push([s * (0.00012 + 0.00062 * (1 - Math.cos(a)) * 0.9), 0, H + 0.0019 + 0.0010 * Math.sin(a) * 0.9 + 0.0004 * t]); } b.tube(pts, (t) => 0.00017 * (1 - 0.35 * t), 4, { c: () => [0.80, 0.42, 0.03], a: () => [0, 0.05, 0.2, 1] }); }
   } else {
-    b.grid(7, 5, (u, v) => { const a = u * 6.2832, r = 0.00066 * Math.pow(Math.sin(Math.PI * (0.22 + 0.78 * v)), 0.7) * (1 + 0.10 * Math.cos(a * 5)); return { p: [Math.cos(a) * r, Math.sin(a) * r, 0.0030 * v], c: [lerp(0.10, 0.42, v), lerp(0.11, 0.30, v), 0.022], a: [0, 0.03, 0.1, 0.2 + 0.8 * v] }; }, { wrapU: true });
+    b.grid(15, 7, (u, v) => { const a = u * 6.2832, lobe = 0.5 + 0.5 * Math.cos(a * 5), k = v > 0.55 ? (v - 0.55) / 0.45 : 0, r = v >= 1 ? 0.00004 : 0.00060 * (0.62 + 0.55 * Math.sin(Math.PI * Math.min(1, 0.15 + v * 0.62))) * (1 - 0.80 * k ** 1.7) * (1 - 0.20 * (1 - lobe) * (0.3 + k)); const t = lerp(0.35, 1.0, lobe); return { p: [Math.cos(a) * r, Math.sin(a) * r, 0.0029 * v + 0.00012 * lobe * k], c: v < 0.5 ? [0.17, 0.17, 0.035] : [lerp(0.30, 0.60, k) * t, lerp(0.21, 0.31, k) * t, 0.022], a: [0, 0.03, 0.22, 0.25 + 0.75 * v] }; }, { wrapU: true });
+    // chaffy bract that wraps each young floret
+    b.grid(4, 4, (u, v) => { const a = (u - 0.5) * 2.4 + 3.14, r = 0.00078 * (1 - 0.35 * v * v), w = 1 - v * v * 0.9; const q = 3.14 + (a - 3.14) * w; return { p: [Math.cos(q) * r, Math.sin(q) * r, 0.0033 * v], c: [lerp(0.10, 0.24, v), lerp(0.13, 0.17, v), 0.04], a: [0, 0.03, 0.5, 0.3 + 0.7 * v] }; });
   }
   return b.geometry();
 }

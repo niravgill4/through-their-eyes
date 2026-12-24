@@ -68,7 +68,7 @@ const END = /* glsl */`
   float amb = reflectedLight.indirectDiffuse.g / max( material.diffuseColor.g, 1e-3 );
   float uvR = ( bandUV * sunNL + bTransUV * bBack ) * RECIPROCAL_PI * sunVis * uSunUV + ( bandUV + bTransUV * 0.5 ) * amb * uSkyUV;
   uvR += reflectedLight.directSpecular.g * uSunUV / max( directionalLights[ 0 ].color.g, 1e-3 ) + reflectedLight.indirectSpecular.g * uSkyUV;
-  vec4 four = vec4( gl_FragColor.rgb, uvR );
+  vec4 four = vec4( gl_FragColor.rgb, uvR ); if ( ! ( dot( four, four ) < 1e8 ) ) four = vec4( 0.0 );
   float dist = length( vViewPosition );
   gl_FragColor = max( mix( uHaze, four, exp( -uHazeK * dist ) ), vec4( 0.0 ) );
 }
