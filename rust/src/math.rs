@@ -21,6 +21,7 @@ impl V3 {
 pub fn clamp(x: f32, a: f32, b: f32) -> f32 { x.max(a).min(b) }
 pub fn lerp(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
 pub fn smooth(a: f32, b: f32, x: f32) -> f32 { let t = clamp((x - a) / (b - a), 0.0, 1.0); t * t * (3.0 - 2.0 * t) }
+pub fn wrap(a: f32) -> f32 { a.sin().atan2(a.cos()) }
 /// Share of the way to a target covered in dt, the same at any frame rate.
 pub fn ease(rate: f32, dt: f32) -> f32 { 1.0 - (-rate * dt).exp() }
 
@@ -34,6 +35,13 @@ impl Pose {
     pub fn inv_dir(&self, v: V3) -> V3 { v3(self.x.dot(v), self.y.dot(v), self.z.dot(v)) }
     pub fn inv_point(&self, v: V3) -> V3 { self.inv_dir(v - self.o) }
     pub fn at(self, o: V3) -> Pose { Pose { o, ..self } }
+    /// Part way to another pose.
+    pub fn toward(&self, o: &Pose, t: f32) -> Pose {
+        let z = self.z.lerp(o.z, t).norm();
+        let x = self.x.lerp(o.x, t);
+        let x = (x - z * x.dot(z)).norm();
+        Pose { x, y: z.cross(x), z, o: self.o.lerp(o.o, t) }
+    }
     /// Shortest rotation that takes +z to n.
     pub fn facing(n: V3) -> Pose {
         let axis = v3(-n.y, n.x, 0.0);

@@ -4,7 +4,7 @@ import { Sound } from './sound.js';
 const $ = (id) => document.getElementById(id), query = new URLSearchParams(location.search), TEST = query.has('test');
 const HOLD = { KeyW: 0, ArrowUp: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowLeft: 2, KeyD: 3, ArrowRight: 3, ShiftLeft: 4, ShiftRight: 4, Space: 5, KeyQ: 6, KeyF: 7, KeyC: 8 };
 const PRESS = { Tab: 0, KeyE: 1, KeyH: 2 }, COMPARE = 8;
-const DEFAULTS = { research: false, sensitivity: 1, invert: false, landing: true, reduced: matchMedia('(prefers-reduced-motion:reduce)').matches, toggle: false, auto: true, volume: 0.7, text: 1 };
+const DEFAULTS = { research: false, sensitivity: 1, invert: false, landing: true, reduced: matchMedia('(prefers-reduced-motion:reduce)').matches, toggle: false, auto: true, volume: 0.7, text: 1, muzzle: true };
 const set = { ...DEFAULTS }; try { Object.assign(set, JSON.parse(localStorage.getItem('tte-rust') ?? '{}')); } catch { /* play with defaults */ }
 const canvas = $('view'), sound = new Sound();
 let W, G, mode = 'load', locked = false, dragging = false, wantUnlock = false, last = 0, compare = false, device = 'keys', showRate = false;
@@ -12,7 +12,7 @@ let W, G, mode = 'load', locked = false, dragging = false, wantUnlock = false, l
 // ---------- words over the picture ----------
 let capTimer = 0;
 const say = (t, s = 2.5 + t.length * 0.055) => { $('cap').textContent = t; $('cap').classList.add('on'); clearTimeout(capTimer); capTimer = setTimeout(() => $('cap').classList.remove('on'), s * 1000); };
-const read = () => { for (let n; (n = W.poll()); ) { const t = new TextDecoder().decode(new Uint8Array(W.memory.buffer, W.text(), n)), body = t.slice(1); if (t[0] === 'c') { say(body); if (/^Sweet|^The same markings/.test(body)) sound.note(); } else if (t[0] === 'n') $('nose').textContent = body; else if (t[0] === 's') sound.puff(320, 0.10 + 0.05 * Math.min(4, +body), 0.12); else if (t[0] === 'l') sound.puff(900, 0.10, 0.07); else if (t[0] === 't') sound.puff(500, 0.25, 0.10); } };
+const read = () => { for (let n; (n = W.poll()); ) { const t = new TextDecoder().decode(new Uint8Array(W.memory.buffer, W.text(), n)), body = t.slice(1); if (t[0] === 'c') { say(body); if (/^Sweet|^The same markings|^Canvas, rope, home\. Yours|^Home, and/.test(body)) sound.note(); } else if (t[0] === 'b') { $('black').classList.add('on'); setTimeout(() => $('black').classList.remove('on'), 650); } else if (t[0] === 'n') $('nose').textContent = body; else if (t[0] === 's') sound.puff(320, 0.10 + 0.05 * Math.min(4, +body), 0.12); else if (t[0] === 'l') sound.puff(900, 0.10, 0.07); else if (t[0] === 't') sound.puff(500, 0.25, 0.10); } };
 
 // ---------- menus ----------
 const panes = ['title', 'pause', 'settings', 'controls', 'facts']; let back = 'title';
@@ -20,17 +20,19 @@ function pane(name) { for (const p of panes) $(p).hidden = p !== name; if (name)
 function lock() { if (locked || !canvas.requestPointerLock) return; try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* dragging still looks around */ } }
 function play() { mode = 'play'; pane(null); W.play(1); sound.start(); lock(); canvas.focus(); }
 function pause() { if (mode !== 'play') return; mode = 'pause'; setCompare(false); W.play(0); pane('pause'); if (locked) { wantUnlock = true; document.exitPointerLock(); } }
-const actions = { begin() { W.restart(); $('nose').textContent = ''; play(); }, resume: play, back: () => pane(back), settings: () => pane('settings'), controls: () => pane('controls'), facts: () => pane('facts') };
+let chapter = 0;
+const begin = (n) => { chapter = n; W.restart(n); $('nose').textContent = ''; play(); };
+const actions = { flowers: () => begin(0), retrieve: () => begin(1), again: () => begin(chapter), chapters: () => pane('title'), resume: play, back: () => pane(back), settings: () => pane('settings'), controls: () => pane('controls'), facts: () => pane('facts') };
 document.addEventListener('click', (e) => { const a = e.target.closest('[data-do]')?.dataset.do; if (a) actions[a](); });
 function apply() {
-  W.option(0, +set.research); W.option(1, +set.reduced); W.option(2, +set.landing); W.option(3, +(set.auto && !TEST)); sound.setVolume(set.volume); document.documentElement.style.setProperty('--ts', set.text);
+  W.option(0, +set.research); W.option(1, +set.reduced); W.option(2, +set.landing); W.option(3, +(set.auto && !TEST)); W.option(4, +set.muzzle); sound.setVolume(set.volume); document.documentElement.style.setProperty('--ts', set.text);
   try { localStorage.setItem('tte-rust', JSON.stringify(set)); } catch { /* not kept */ }
 }
 function bindSettings() { for (const el of document.querySelectorAll('[data-set]')) { const k = el.dataset.set, box = el.type === 'checkbox'; if (box) el.checked = set[k]; else el.value = typeof set[k] === 'boolean' ? +set[k] : set[k]; el.addEventListener('input', () => { set[k] = box ? el.checked : k === 'research' ? el.value === '1' : +el.value; apply(); }); } }
 
 // ---------- input ----------
 function setCompare(on) { if (compare === on) return; compare = on; W.hold(COMPARE, +on); $('tag').classList.toggle('on', on); }
-function press(i) { if (compare) return; if (i !== 0) { W.press(i); return; } if (!W.info(2)) { say('The dog has something to find first.'); return; } $('black').classList.add('on'); setTimeout(() => { W.press(0); $('nose').textContent = ''; say(W.info(1) ? 'You are the bee. Hold W to fly where you look. Hold C to see what a person would.' : 'You are the dog.'); $('black').classList.remove('on'); }, set.reduced ? 0 : 190); }
+function press(i) { if (compare) return; if (i !== 0) { W.press(i); return; } if (W.info(13)) { say('This walk is the dog\'s alone.'); return; } if (!W.info(2)) { say('The dog has something to find first.'); return; } $('black').classList.add('on'); setTimeout(() => { W.press(0); $('nose').textContent = ''; say(W.info(1) ? 'You are the bee. Hold W to fly where you look. Hold C to see what a person would.' : 'You are the dog.'); $('black').classList.remove('on'); }, set.reduced ? 0 : 190); }
 addEventListener('keydown', (e) => {
   if (e.code === 'F3') { e.preventDefault(); showRate = !showRate; $('rate').hidden = !showRate; return; }
   if (mode !== 'play') { if (e.code === 'Escape' && mode === 'pause') $('pause').hidden ? pane(back) : play(); else if (e.code === 'Escape' && mode === 'title') pane('title'); return; }

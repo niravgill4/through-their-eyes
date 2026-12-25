@@ -1,12 +1,14 @@
 //! How the dog and the bee move, and what they bump into, land on and hold.
-use crate::{land::*, math::*, perception::profiles::honeybee as hb};
+use crate::{land::*, math::*, perception::profiles::{self, honeybee as hb}};
 
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Cmd { pub mx: f32, pub my: f32, pub look: (f32, f32), pub fast: bool, pub up: bool, pub down: bool, pub sniff: bool }
 #[derive(Clone, Copy, Debug)]
-pub struct Options { pub reduced_motion: bool, pub landing_assist: bool }
+pub struct Options { pub reduced_motion: bool, pub landing_assist: bool, pub muzzle: bool }
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Event { Step(f32), Landed, Missed, Launched, Edge, Tap }
+pub enum Event { Step(f32), Landed, Missed, Launched, Edge, Tap, /// The mouth is at the ground.
+    Mouth, /// Shut the eyes for a moment.
+    Blink }
 
 /// An upright cylinder nothing walks or flies through.
 #[derive(Clone, Copy)]
@@ -80,26 +82,60 @@ pub fn lie(x: f32, z: f32, yaw: f32) -> Pose {
 }
 
 // ---------- the dog ----------
-pub const DOG_EYE: f32 = 0.50;
+// One build throughout: a medium field dog, about 50 cm at the shoulder. Its head is carried level with its back, so the eye
+// sits near shoulder height. Eye height comes from the dog profile; speeds, turning and the muzzle are chosen to suit that build.
+pub const DOG_EYE: f32 = profiles::dog::EYE_HEIGHT_M;
+pub const DOG_HIP: f32 = 0.45;
+pub const DOG_WALK: f32 = 1.2;
+pub const DOG_TROT: f32 = 2.8;
+pub const DOG_SPRINT: f32 = 6.2;
+/// Most sideways grip while turning, m/s2. At speed v the tightest circle has radius v2 / DOG_GRIP.
+pub const DOG_GRIP: f32 = 9.0;
+const DOG_PIVOT: f32 = 4.5; // rad/s when nearly still
+const DIP_TIME: f32 = 0.56;
+/// Length of one stride at a speed. Rule of thumb for running mammals: strides scale with hip height and Froude number
+/// (after Alexander and Jayes 1983). An estimate for this build, not a measurement of a dog.
+pub fn stride(v: f32) -> f32 {
+    let fr = v * v / (9.81 * DOG_HIP);
+    DOG_HIP * lerp(2.4 * fr.powf(0.34), 1.9 * fr.powf(0.40), smooth(0.5, 1.5, fr)).max(0.6)
+}
+/// How fast the body can turn at a speed.
+pub fn turn_rate(v: f32) -> f32 { DOG_PIVOT.min(DOG_GRIP / v.max(0.01)) }
 #[derive(Clone)]
-pub struct Dog { pub x: f32, pub y: f32, pub z: f32, pub yaw: f32, pub pitch: f32, vx: f32, vz: f32, phase: f32, pub sniff: f32, stamina: f32, bob: f32, roll: f32 }
+pub struct Dog {
+    pub x: f32, pub y: f32, pub z: f32, /// Where the head looks.
+    pub yaw: f32, pub pitch: f32, /// Which way the body points. It follows the head no faster than the dog can turn.
+    pub body: f32, pub speed: f32, vx: f32, vz: f32, phase: f32, pub sniff: f32, stamina: f32, bob: f32, roll: f32, dip: Option<f32>,
+}
 impl Dog {
-    pub fn new() -> Dog { Dog { x: 0.35, y: height(0.35, 7.6), z: 7.6, yaw: 0.03, pitch: -0.05, vx: 0.0, vz: 0.0, phase: 0.0, sniff: 0.0, stamina: 1.0, bob: 0.0, roll: 0.0 } }
+    pub fn new() -> Dog { Dog { x: 0.35, y: height(0.35, 7.6), z: 7.6, yaw: 0.03, pitch: -0.05, body: 0.03, speed: 0.0, vx: 0.0, vz: 0.0, phase: 0.0, sniff: 0.0, stamina: 1.0, bob: 0.0, roll: 0.0, dip: None } }
+    /// Lowers the head to pick something up or put it down. False if it is already doing so.
+    pub fn reach(&mut self) -> bool { let free = self.dip.is_none(); if free { self.dip = Some(0.0); } free }
     pub fn update(&mut self, dt: f32, c: &Cmd, o: &Options, posts: &[Post], ev: &mut Vec<Event>) {
         self.yaw -= c.look.0;
         self.pitch = clamp(self.pitch - c.look.1, -1.25, 0.95);
         self.sniff += ((c.sniff as u8 as f32) - self.sniff) * ease(7.0, dt);
+        if let Some(t) = self.dip {
+            let n = t + dt;
+            if t < DIP_TIME / 2.0 && n >= DIP_TIME / 2.0 { ev.push(Event::Mouth); }
+            self.dip = (n < DIP_TIME).then_some(n);
+        }
         let amt = c.mx.hypot(c.my).min(1.0);
+        let back = c.my < -0.1;
         let fast = c.fast && c.my > 0.2 && self.stamina > 0.05 && self.sniff < 0.3;
         self.stamina = clamp(self.stamina + if fast { -dt / 7.0 } else { dt / 5.0 }, 0.0, 1.0);
-        let mut top = if fast { 6.2 } else if amt < 0.6 { 1.2 } else { 2.8 } * (1.0 - 0.68 * self.sniff);
-        if c.my < 0.0 { top = top.min(0.9); }
+        let mut top = if fast { DOG_SPRINT } else if amt < 0.6 || c.down { DOG_WALK } else { DOG_TROT } * (1.0 - 0.68 * self.sniff);
+        if back { top = top.min(0.7); }
+        if self.dip.is_some() { top = top.min(0.5); }
         top *= 1.0 - 0.18 * grass_density(self.x, self.z);
-        let (s, k) = self.yaw.sin_cos();
-        let (tx, tz) = ((-s * c.my + k * c.mx * 0.7) * top, (-k * c.my - s * c.mx * 0.7) * top);
-        let e = ease(if amt > 0.0 { 4.5 } else { 7.0 }, dt);
-        self.vx += (tx - self.vx) * e;
-        self.vz += (tz - self.vz) * e;
+        // Heading: a dog does not slide sideways. The body swings round to where the player steers, and speed waits for it.
+        let steer = if amt < 0.05 || back { 0.0 } else { (-c.mx).atan2(c.my.max(0.0)) };
+        let off = wrap(self.yaw + steer - self.body);
+        if amt > 0.05 || off.abs() > 1.0 { let most = turn_rate(self.speed.abs()) * dt; self.body += clamp(off * ease(12.0, dt), -most, most); }
+        let want = if amt < 0.05 { 0.0 } else if back { -top } else { top * smooth(-0.3, 0.8, off.cos()).max(0.12) };
+        self.speed += (want - self.speed) * ease(if want.abs() > self.speed.abs() { 3.2 } else { 6.0 }, dt);
+        let (s, k) = self.body.sin_cos();
+        (self.vx, self.vz) = (-s * self.speed, -k * self.speed);
         let (mut x, mut z) = (self.x + self.vx * dt, self.z + self.vz * dt);
         for p in posts {
             let (dx, dz, r) = (x - p.x, z - p.z, p.r + 0.22);
@@ -115,25 +151,35 @@ impl Dog {
         (self.x, self.z) = (x, z);
         self.y += (height(x, z) - self.y) * ease(14.0, dt);
         let sp = self.vx.hypot(self.vz);
+        self.speed = self.speed.signum() * self.speed.abs().min(sp + 0.3);
         let old = self.phase;
-        self.phase += sp * dt / if sp < 1.6 { 0.62 } else if sp < 3.6 { 0.95 } else { 1.7 };
-        if sp > 0.25 && (self.phase * 2.0).floor() != (old * 2.0).floor() { ev.push(Event::Step(sp)); }
+        self.phase = (self.phase + sp * dt / stride(sp)) % 1024.0;
+        // Four separate footfalls in a walk, two diagonal pairs in a trot.
+        let beats = if sp < 1.6 { 4.0 } else { 2.0 };
+        if sp > 0.25 && (self.phase * beats).floor() != (old * beats).floor() { ev.push(Event::Step(sp)); }
         let m = if o.reduced_motion { 0.0 } else { 0.5 * clamp(sp / 1.2, 0.0, 1.0) };
-        self.bob = m * if sp < 3.6 { 0.010 } else { 0.030 } * (self.phase * 12.566).sin();
+        self.bob = m * lerp(0.010, 0.030, smooth(3.2, 4.6, sp)) * (self.phase * 12.566).sin();
         self.roll = m * 0.012 * (self.phase * 6.283).sin();
     }
+    /// 0 with the head carried, 1 with the nose at the ground.
+    fn low(&self) -> f32 { self.sniff.max(self.dip.map_or(0.0, |t| (t / DIP_TIME * std::f32::consts::PI).sin())) }
     pub fn camera(&self) -> Pose {
         let (s, c) = self.yaw.sin_cos();
-        let fw = 0.30 * self.sniff;
+        let low = self.low();
+        let fw = 0.30 * low;
         let (x, z) = (self.x - s * fw, self.z - c * fw);
-        let y = (self.y + lerp(DOG_EYE, 0.115, self.sniff) + self.bob).max(height(x, z) + 0.085);
+        let y = (self.y + lerp(DOG_EYE, 0.115, low) + self.bob).max(height(x, z) + 0.085);
         Pose::look(self.yaw, self.pitch, self.roll).at(v3(x, y, z))
     }
-    pub fn mouth(&self) -> V3 {
-        let (s, c) = self.yaw.sin_cos();
-        let d = 0.16 + 0.3 * self.sniff;
-        v3(self.x - s * d, self.y + lerp(DOG_EYE - 0.1, 0.03, self.sniff), self.z - c * d)
+    /// Something held crosswise in the mouth. It moves with the head.
+    pub fn held(&self) -> Pose {
+        let c = self.camera();
+        let mut p = c.at(c.point(v3(0.0, -0.096, -0.106)));
+        p.o.y = p.o.y.max(height(p.o.x, p.o.z) + 0.03);
+        p
     }
+    /// Where things in reach are measured from: the ground just ahead.
+    pub fn front(&self) -> (f32, f32) { let (s, c) = self.yaw.sin_cos(); (self.x - s * 0.36, self.z - c * 0.36) }
 }
 
 // ---------- the bee ----------

@@ -1,5 +1,5 @@
 use std::f32::consts::PI;
-use tte::{actors::*, game::*, perception::*, story::*};
+use tte::{actors::*, game::*, math::wrap, perception::*, story::*};
 
 /// Reference catches from perception/data/derived_matrices.json (integrated spectra).
 #[test]
@@ -49,6 +49,7 @@ impl Run {
         Run { g, said: vec![], dt }
     }
     fn step(&mut self, c: Cmd) { self.g.update(self.dt, &c); self.g.events.clear(); let mut s = std::mem::take(&mut self.g.said); self.said.append(&mut s); }
+    fn mouth(&mut self) { self.g.use_mouth(); for _ in 0..(0.8 / self.dt) as u32 { self.step(Cmd::default()); } }
     fn walk_to(&mut self, x: f32, z: f32, near: f32) {
         for _ in 0..(60.0 / self.dt) as u32 {
             let d = &self.g.dog;
@@ -85,7 +86,6 @@ impl Run {
     }
     fn take_off(&mut self) { self.step(Cmd { up: true, ..Default::default() }); for _ in 0..(0.7 / self.dt) as u32 { self.step(Cmd { my: -0.6, up: true, ..Default::default() }); } }
 }
-fn wrap(a: f32) -> f32 { a.sin().atan2(a.cos()) }
 
 #[test]
 fn the_whole_encounter_can_be_played_at_any_frame_rate() {
@@ -114,10 +114,10 @@ fn the_whole_encounter_can_be_played_at_any_frame_rate() {
         assert_eq!((r.g.story.stage, r.said.last()), (Stage::Known, Some(&Say::Right)));
         r.g.switch();
         r.walk_to(-0.04, 0.34, 0.8);
-        r.g.use_mouth();
+        r.mouth();
         assert!(r.g.carry == Some(Item::Toy));
         r.walk_to(0.2, 8.6, 0.6);
-        r.g.use_mouth();
+        r.mouth();
         assert!(r.g.story.home, "the toy came home");
     }
 }

@@ -56,3 +56,12 @@ pub fn wind(x: f32, z: f32, t: f32) -> (f32, f32) {
     let flut = (a * 3.1 - t * 2.7 + x * 1.7).sin() * 0.35 + (z * 5.3 + t * 3.9 + x * 2.1).sin() * 0.15;
     ((wx * (gust + flut) - wz * flut * 0.6) * k, (wz * (gust + flut) + wx * flut * 0.6) * k)
 }
+
+// ---------- the dry meadow beyond the crossing, for the lost retrieve ----------
+/// Where a thrown toy or a look-alike can lie. Each has the same small gap in the grass, so a gap gives nothing away.
+pub const SPOTS: [(f32, f32); 9] = [(-5.4, -8.8), (-4.2, -11.6), (-1.0, -8.4), (-1.5, -11.9), (0.9, -13.6), (1.5, -7.3), (2.5, -10.6), (4.6, -12.8), (6.0, -7.0)];
+pub fn spot_distance(x: f32, z: f32) -> f32 { SPOTS.iter().map(|s| (x - s.0).hypot(z - s.1)).fold(f32::MAX, f32::min) }
+pub fn meadow_density(x: f32, z: f32) -> f32 {
+    let edge = (1.0 - smooth(6.4, 8.0, x.abs())) * (1.0 - smooth(14.2, 15.6, -z)) * (1.0 - smooth(0.05, 0.4, wash(x, z))) * smooth(5.0, 5.8, -z);
+    edge * (0.40 + 0.75 * smooth(0.33, 0.6, fbm(x * 0.8 + 11.0, z * 0.8, 3))) * smooth(0.14, 0.34, spot_distance(x, z))
+}

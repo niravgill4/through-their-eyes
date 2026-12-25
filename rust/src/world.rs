@@ -1,6 +1,6 @@
 //! Everything the patch is made of, as geometry. Colours and ultraviolet follow perception/data/derived_matrices.json
 //! where it has the material; other ultraviolet values are estimates.
-use crate::{actors::*, land::*, math::*, mesh::*};
+use crate::{actors::*, land::*, math::*, mesh::*, retrieve::{KINDS, TOY_BLUE, VIOLET}};
 use std::{f32::consts::TAU, ops::Range};
 
 // Groups pick a matrix in the solid shader.
@@ -9,13 +9,13 @@ pub const G_BODY: u8 = 1; // one per flower, bends with the wind
 pub const G_HEAD: u8 = 8; // one per flower
 pub const G_TOY: u8 = 15;
 pub const G_DECOY: u8 = 16;
-pub const G_BEE: u8 = 18;
-pub const G_WING: u8 = 19;
-pub const G_MUZZLE: u8 = 21;
-pub const GROUPS: usize = 22;
+pub const G_BEE: u8 = G_DECOY + KINDS.len() as u8;
+pub const G_WING: u8 = G_BEE + 1;
+pub const G_MUZZLE: u8 = G_BEE + 3;
+pub const GROUPS: usize = G_MUZZLE as usize + 1;
 
 pub struct FlowerDraw { pub plant: Range<u32>, pub florets: Range<u32> }
-pub struct Parts { pub props: Range<u32>, pub flowers: Vec<FlowerDraw>, pub toy: Range<u32>, pub decoys: [Range<u32>; 2], pub bee: Range<u32>, pub wings: Range<u32>, pub muzzle: Range<u32> }
+pub struct Parts { pub props: Range<u32>, pub flowers: Vec<FlowerDraw>, pub toy: Range<u32>, pub decoys: Vec<Range<u32>>, pub bee: Range<u32>, pub wings: Range<u32>, pub muzzle: Range<u32> }
 
 fn tint(c: [f32; 3], k: f32) -> [f32; 3] { c.map(|x| x * k) }
 
@@ -151,6 +151,24 @@ fn toy(m: &mut Mesh, group: u8, rgb: [f32; 3], uv: f32) {
     m.tube(&path, 6, 14.0, |_| 0.0036, |_| Look { layer: Layer::Plain, ..twine });
 }
 
+/// A shorter, fatter roll with no rope and no stitching: the toy's color to a dog, the wrong shape to anyone.
+fn stub(m: &mut Mesh, group: u8, rgb: [f32; 3]) {
+    let l = Look { group, ..look(rgb, 0.06, Layer::Canvas) };
+    m.grid(24, 18, true, |u, v| {
+        let (s, c) = (u * TAU).sin_cos();
+        let e = (v * 2.0 - 1.0).abs();
+        let r = 0.047 * (1.0 - e.powi(5)).max(0.0).sqrt() * (1.0 + 0.03 * (s * 2.0 + v * 6.0).sin());
+        (v3((v - 0.5) * 0.15, c * r + 0.012, s * r), [u * 18.0, v * 13.0], l)
+    });
+}
+fn branch(m: &mut Mesh, group: u8) {
+    let wood = |_| Look { group, ..look([1.9, 1.7, 1.45], 0.07, Layer::Bark) };
+    let p = [v3(-0.17, -0.004, 0.012), v3(-0.10, 0.004, -0.004), v3(-0.02, 0.000, -0.010), v3(0.07, 0.006, 0.004), v3(0.16, -0.002, 0.026)];
+    m.tube(&p, 9, 3.0, |t| 0.026 - 0.010 * t, wood);
+    m.tube(&[p[2], v3(0.02, 0.02, -0.05), v3(0.035, 0.022, -0.095)], 6, 1.5, |t| 0.011 - 0.005 * t, wood);
+    for (q, d) in [(p[0], v3(-0.006, 0.0, 0.0)), (p[4], v3(0.006, 0.0, 0.0))] { m.ellipsoid(&Pose::ID.at(q + d), v3(0.008, if d.x < 0.0 { 0.026 } else { 0.016 }, if d.x < 0.0 { 0.026 } else { 0.016 }), 8, |_| Look { group, ..look([0.42, 0.33, 0.22], 0.07, Layer::Plain) }); }
+}
+
 // ---------- the bee others see, 13 mm long, facing -z ----------
 fn bee(m: &mut Mesh) {
     let l = |rgb, uv| Look { group: G_BEE, ..look(rgb, uv, Layer::Plain) };
@@ -178,14 +196,15 @@ fn wings(m: &mut Mesh) {
 }
 
 // ---------- the dog's own muzzle, in camera space ----------
+// Eye to nose is 12 cm, to suit the medium build in actors.rs. Only its tip shows at the bottom of the picture.
 fn muzzle(m: &mut Mesh) {
     let fur = |ao| Look { group: G_MUZZLE, ao, ..look([0.36, 0.23, 0.12], 0.05, Layer::Plain) };
     m.grid(20, 14, true, |u, v| {
         let (s, c) = (u * TAU).sin_cos();
-        let w = lerp(0.056, 0.019, smooth(0.0, 0.9, v)) * if v > 0.9 { 1.0 - (v - 0.9) * 4.0 } else { 1.0 };
-        (v3(c * w, -0.092 - 0.010 * v + s * w * 0.62, -0.055 - 0.115 * v), [u, v], fur(1.0))
+        let w = lerp(0.036, 0.018, smooth(0.0, 0.9, v)) * if v > 0.9 { 1.0 - (v - 0.9) * 4.0 } else { 1.0 };
+        (v3(c * w, -0.061 - 0.014 * v + s * w * 0.62, -0.045 - 0.080 * v), [u, v], fur(1.0))
     });
-    m.ellipsoid(&Pose::ID.at(v3(0.0, -0.094, -0.168)), v3(0.0115, 0.0085, 0.0085), 14, |_| Look { rgb: [0.018, 0.016, 0.016], uv: 0.02, ..fur(1.0) });
+    m.ellipsoid(&Pose::ID.at(v3(0.0, -0.070, -0.124)), v3(0.0100, 0.0075, 0.0080), 14, |_| Look { rgb: [0.018, 0.016, 0.016], uv: 0.02, ..fur(1.0) });
 }
 
 // ---------- land around the patch ----------
@@ -299,6 +318,7 @@ fn fence(m: &mut Mesh, posts: &mut Vec<Post>, r: &mut Rng) {
 
 pub fn build(flowers: &[Flower]) -> (Mesh, Parts, Vec<Post>) {
     let (mut m, mut posts, mut r) = (Mesh::default(), vec![], Rng::new(77));
+    let mut spare = Mesh::default();
     let props = m.range(|m| {
         for (x, z, rx, ry, rz) in [(-1.35, -1.55, 0.26, 0.22, 0.24), (-0.55, -1.95, 0.20, 0.13, 0.17), (1.55, -2.0, 0.27, 0.11, 0.17), (2.6, -1.1, 0.34, 0.16, 0.22), (4.4, -3.6, 0.85, 0.52, 0.60), (-3.4, -1.0, 0.42, 0.20, 0.3), (3.3, 1.7, 0.30, 0.20, 0.24), (-4.6, 2.2, 0.5, 0.34, 0.4), (-2.2, -4.9, 0.4, 0.3, 0.36), (6.5, 3.0, 0.6, 0.45, 0.5)] { rock(m, x, z, v3(rx, ry, rz), 22, r.f(), &mut posts); }
         for _ in 0..420 {
@@ -315,36 +335,58 @@ pub fn build(flowers: &[Flower]) -> (Mesh, Parts, Vec<Post>) {
             let (x, z) = (c * d, s * d);
             if wash(x, z) > 0.1 || x.abs() < 1.6 && z > 4.0 { continue; }
             let size = r.range(0.28, 0.75);
-            bush(m, x, z, size, &mut r, if d < 16.0 { 230 } else { 90 });
+            // Hiding places in the meadow stay clear. The bush is still worked out, so the others do not change.
+            let clear = spot_distance(x, z) > 1.2 + size;
+            bush(if clear { &mut *m } else { &mut spare }, x, z, size, &mut r, if d < 16.0 { 230 } else { 90 });
+            if !clear { continue; }
             if d < 25.0 && i % 2 == 0 { posts.push(Post { x, z, r: size * 0.45, y0: -2.0, y1: height(x, z) + size * 0.8, dog_only: false }); }
         }
         windmill(m, 10.5, -26.0);
         fence(m, &mut posts, &mut r);
     });
     let flowers = flowers.iter().enumerate().map(|(i, f)| sunflower(&mut m, f, i as u8)).collect();
-    let toy_range = m.range(|m| toy(m, G_TOY, [0.053, 0.076, 0.318], 0.081));
+    let toy_range = m.range(|m| toy(m, G_TOY, TOY_BLUE, 0.081));
     let d0 = m.range(|m| toy(m, G_DECOY, [0.36, 0.25, 0.11], 0.07));
     let d1 = m.range(|m| toy(m, G_DECOY + 1, [0.30, 0.05, 0.035], 0.05));
+    let d2 = m.range(|m| stub(m, G_DECOY + 2, VIOLET));
+    let d3 = m.range(|m| branch(m, G_DECOY + 3));
     let (bee, wings, muzzle) = (m.range(bee), m.range(wings), m.range(muzzle));
-    (m, Parts { props, flowers, toy: toy_range, decoys: [d0, d1], bee, wings, muzzle }, posts)
+    (m, Parts { props, flowers, toy: toy_range, decoys: vec![d0, d1, d2, d3], bee, wings, muzzle }, posts)
 }
 
 // ---------- ground ----------
 #[repr(C)]
-pub struct GroundVertex { p: V3, n: V3, a: [f32; 4] }
-/// Square sheet, finest near the flowers. Extra values: bed, damp, straw, bank.
+pub struct GroundVertex { pub p: V3, n: V3, a: [f32; 4] }
+/// Square sheet, finest near the flowers.
 pub fn ground(n: usize) -> (Vec<GroundVertex>, Vec<u32>) {
     let warp = |u: f32| { let a = u.abs(); u.signum() * (1.9 * a + 10.0 * a.powi(3) + 158.1 * a.powi(6)) };
-    let mut v = Vec::with_capacity((n + 1) * (n + 1));
-    for j in 0..=n { for i in 0..=n {
-        let (x, z) = (warp(i as f32 / n as f32 * 2.0 - 1.0), warp(j as f32 / n as f32 * 2.0 - 1.0));
+    let line: Vec<f32> = (0..=n).map(|i| warp(i as f32 / n as f32 * 2.0 - 1.0)).collect();
+    sheet(&line, &line)
+}
+/// The same land, finest where the retrieve happens: by the gate and in the meadow beyond the wash.
+pub fn ground_retrieve() -> (Vec<GroundVertex>, Vec<u32>) {
+    // Fine stretches as (from, to, step), coarser in between and growing toward the horizon.
+    let axis = |fine: &[(f32, f32, f32)]| {
+        let mut a = vec![];
+        for &(from, to, step) in fine { let n = ((to - from) / step).round() as usize; a.extend((0..n).map(|i| from + (to - from) * i as f32 / n as f32)); }
+        a.push(fine.last().unwrap().1);
+        let grow = |at: f32, way: f32| { let (mut out, mut p, mut s) = (vec![], at, 0.12); while (p - at).abs() < 155.0 { s *= 1.22; p += way * s; out.push(p); } out };
+        let (low, high) = (grow(a[0], -1.0), grow(*a.last().unwrap(), 1.0));
+        low.into_iter().rev().chain(a).chain(high).collect::<Vec<_>>()
+    };
+    sheet(&axis(&[(-6.6, 6.6, 0.11)]), &axis(&[(-14.8, -5.6, 0.09), (-5.6, 5.6, 0.22), (5.6, 9.0, 0.09)]))
+}
+/// Extra values: bed, damp, straw, bank.
+fn sheet(xs: &[f32], zs: &[f32]) -> (Vec<GroundVertex>, Vec<u32>) {
+    let mut v = Vec::with_capacity(xs.len() * zs.len());
+    for &z in zs { for &x in xs {
         let (y, w) = (height(x, z), wash(x, z));
         let damp = clamp(smooth(-0.50, -0.655, y) * 1.1 + w * 0.32 * fbm(x * 1.3, z * 1.3, 3), 0.0, 1.0);
         let straw = clamp(fbm(x * 0.8 + 9.0, z * 0.8, 3) * 1.4 - 0.25, 0.0, 1.0) * (1.0 - w);
         v.push(GroundVertex { p: v3(x, y, z), n: normal(x, z, (x.hypot(z) * 0.01).max(0.012)), a: [w, damp, straw, smooth(0.05, 0.5, w) * smooth(0.95, 0.5, w)] });
     } }
-    let w = n as u32 + 1;
-    let idx = (0..n as u32).flat_map(|j| (0..n as u32).flat_map(move |i| { let a = j * w + i; [a, a + w, a + 1, a + 1, a + w, a + w + 1] })).collect();
+    let w = xs.len() as u32;
+    let idx = (0..zs.len() as u32 - 1).flat_map(|j| (0..w - 1).flat_map(move |i| { let a = j * w + i; [a, a + w, a + 1, a + 1, a + w, a + w + 1] })).collect();
     (v, idx)
 }
 
@@ -353,10 +395,10 @@ pub fn ground(n: usize) -> (Vec<GroundVertex>, Vec<u32>) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Blade { pub root: [f32; 4], pub form: [f32; 4], pub kind: [f32; 4] }
-pub struct Patch { pub first: u32, pub count: u32, pub centre: V3, pub radius: f32, pub near: bool }
+pub struct Patch { pub first: u32, pub count: u32, pub centre: V3, pub radius: f32, pub near: bool, pub meadow: bool }
 pub fn grass(target: usize) -> (Vec<Blade>, Vec<Patch>) {
     let mut r = Rng::new(5);
-    let mut cells: std::collections::BTreeMap<(bool, i32, i32), Vec<Blade>> = Default::default();
+    let mut cells = Cells::default();
     let mut placed = 0;
     let mut put = |far: bool, x: f32, z: f32, yaw: f32, form: [f32; 4], kind: [f32; 4]| {
         let s = if far { 14.0 } else { 2.0 };
@@ -396,14 +438,43 @@ pub fn grass(target: usize) -> (Vec<Blade>, Vec<Patch>) {
             put(false, x + a.cos() * 0.012, z + a.sin() * 0.012, a, [r.range(0.03, 0.06), r.range(0.012, 0.020), r.range(0.7, 1.15), 0.0], [r.f(), 2.0, 0.6, 0.0]);
         }
     }
-    let (mut all, mut out) = (vec![], vec![]);
+    let mut out = (vec![], vec![]);
+    pack(cells, false, &mut r, &mut out);
+    pack(meadow(24000), true, &mut Rng::new(6), &mut out);
+    out
+}
+type Cells = std::collections::BTreeMap<(bool, i32, i32), Vec<Blade>>;
+/// Dry yellow grass beyond the crossing. Only the lost retrieve draws it.
+fn meadow(target: usize) -> Cells {
+    let (mut r, mut cells, mut total) = (Rng::new(41), Cells::default(), 0);
+    for _ in 0..target {
+        if total >= target { break; }
+        let (x, z) = (r.range(-8.0, 8.0), r.range(-15.6, -5.0));
+        let d = meadow_density(x, z);
+        if r.f() > d { continue; }
+        let tall = (0.22 + 0.30 * r.f().powf(1.3)) * (0.55 + 0.5 * d);
+        let dry = 0.82 + 0.3 * r.f();
+        for _ in 0..r.range(14.0, 30.0) as u32 {
+            let (s, c) = r.dir2();
+            let q = 0.075 * r.f().sqrt();
+            let stalk = r.f() < 0.12;
+            let (px, pz) = (x + c * q, z + s * q);
+            let h = tall * r.range(0.55, 1.15) * if stalk { 1.4 } else { 1.0 };
+            let lean = if stalk { r.range(0.12, 0.37) } else { 0.22 + 0.75 * r.f().powi(2) + q * 3.0 };
+            let form = [h, r.range(0.0028, 0.0058), lean, clamp(dry + (r.f() - 0.5) * 0.3, 0.0, 1.0)];
+            cells.entry((true, (px / 2.8).floor() as i32, (pz / 2.8).floor() as i32)).or_default().push(Blade { root: [px, height(px, pz) - 0.004, pz, s.atan2(c) + (r.f() - 0.5) * 1.4], form, kind: [r.f(), stalk as u8 as f32, if stalk { 0.75 } else { 1.0 }, 0.0] });
+            total += 1;
+        }
+    }
+    cells
+}
+fn pack(cells: Cells, meadow: bool, r: &mut Rng, (all, out): &mut (Vec<Blade>, Vec<Patch>)) {
     for ((near, _, _), mut b) in cells {
         // Shuffled, so drawing only the first part of a cell thins it evenly.
         for i in (1..b.len()).rev() { b.swap(i, (r.f() * (i + 1) as f32) as usize % (i + 1)); }
         let c = b.iter().fold(V3::default(), |s, q| s + v3(q.root[0], q.root[1], q.root[2])) * (1.0 / b.len() as f32);
         let radius = b.iter().map(|q| (q.root[0] - c.x).hypot(q.root[2] - c.z)).fold(0.0, f32::max) + 0.9;
-        out.push(Patch { first: all.len() as u32, count: b.len() as u32, centre: c, radius, near });
+        out.push(Patch { first: all.len() as u32, count: b.len() as u32, centre: c, radius, near, meadow });
         all.extend(b);
     }
-    (all, out)
 }

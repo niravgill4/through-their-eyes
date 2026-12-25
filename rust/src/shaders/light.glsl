@@ -2,6 +2,7 @@
 // Ultraviolet reflectance arrives as its own number from the material. Nothing here works it out from colour.
 layout(location=0) out vec4 o;
 uniform highp sampler2DArrayShadow tShadow; uniform vec3 uEye;
+uniform vec4 uSh[3]; // each shadow map's middle, along SUN_R, SUN_U and SUN, and its reach
 const vec4 SUNLIGHT=vec4(4.10,3.75,3.24,2.50)/3.14159265;
 const vec4 SKYLIGHT=vec4(.42,.49,.60,.80), BOUNCE=vec4(.36,.27,.18,.13);
 const vec4 HAZE=vec4(.50,.60,.70,.86), HAZE_K=vec4(.0011,.0014,.0019,.0030);
@@ -9,9 +10,9 @@ float h2(vec2 p){ vec3 a=fract(vec3(p.xyx)*.1031); a+=dot(a,a.yzx+33.33); return
 float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
 // Shadows are drawn once, with every plant at rest, and looked up at the rest position. Swaying plants carry theirs along.
 float shadow(vec3 rest, vec3 N){
-  vec3 q=rest-SHADOW_C; vec3 e=vec3(dot(q,SUN_R),dot(q,SUN_U),dot(q,SUN)); float m=max(abs(e.x),abs(e.y));
-  float i=m<SHADOW_E.x*.98?0.:m<SHADOW_E.y*.98?1.:2., ext=i<.5?SHADOW_E.x:i<1.5?SHADOW_E.y:SHADOW_E.z;
-  if(m>SHADOW_E.z*.98) return 1.;
+  vec3 q=vec3(dot(rest,SUN_R),dot(rest,SUN_U),dot(rest,SUN)), e=q-uSh[0].xyz; float i=0., ext=uSh[0].w;
+  if(max(abs(e.x),abs(e.y))>ext*.98){ i=1.; e=q-uSh[1].xyz; ext=uSh[1].w;
+    if(max(abs(e.x),abs(e.y))>ext*.98){ i=2.; e=q-uSh[2].xyz; ext=uSh[2].w; if(max(abs(e.x),abs(e.y))>ext*.98) return 1.; } }
   float px=ext/SHADOW_PX*2.; e+=vec3(dot(N,SUN_R),dot(N,SUN_U),dot(N,SUN))*px*1.2;
   vec3 c=vec3(e.xy/ext*.5+.5,.5-e.z/SHADOW_D*.5-px*.6/SHADOW_D); float d=.75/SHADOW_PX, s=0.;
   s+=texture(tShadow,vec4(c.xy+vec2(d,d*.4),i,c.z)); s+=texture(tShadow,vec4(c.xy+vec2(-d*.4,d),i,c.z));

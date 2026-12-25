@@ -12,7 +12,7 @@ pub const LEFT: usize = 1;
 pub const RIGHT: usize = 2;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Say { Start, Lift, Learnt, Dry, Right, Spent, Drained, Home, Got, NotMine, Settle, TooFast, Edge, BeeAgain, DogAgain }
+pub enum Say { Start, Lift, Learnt, Dry, Right, Spent, Drained, Home, Got, NotMine, Settle, TooFast, Edge, BeeAgain, DogAgain, Gate, Learn, LeftBehind, Thrown, Found, MissColour, MissShape, HomeAgain }
 impl Say {
     pub fn text(self) -> &'static str {
         match self {
@@ -31,6 +31,14 @@ impl Say {
             Say::Edge => "Nothing for you out there.",
             Say::BeeAgain => "You are the bee.",
             Say::DogAgain => "You are the dog.",
+            Say::Gate => "Your toy, by the gate. Blue canvas, a loop of rope at one end. Press E to take it.",
+            Say::Learn => "Canvas, rope, home. This one is yours.",
+            Say::LeftBehind => "The toy is still back by the gate.",
+            Say::Thrown => "It is thrown long, down through the wash and into the dry grass on the far side. You lost sight of it.",
+            Say::Found => "Canvas, rope, home. Yours. Carry it back to the gate.",
+            Say::MissColour => "Right shape, wrong smell. Press H if you would like a hint.",
+            Say::MissShape => "Not canvas, and not yours. Press H if you would like a hint.",
+            Say::HomeAgain => "Home, and the toy with you. Take it up again for another throw.",
         }
     }
 }

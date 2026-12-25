@@ -1,15 +1,16 @@
 // Plays the built page in a browser with real key events and measures the pictures. Run after tools/build.mjs.
 // Usage: node tests/browser.mjs vision     what each eye sees, Compare and blur
 //        node tests/browser.mjs play       the encounter from the first flower to the last
-//        node tests/browser.mjs FOLDER     pictures only
+//        node tests/browser.mjs retrieve   the dog's lost retrieve
+//        node tests/browser.mjs FOLDER     pictures only (add 'retrieve' for that chapter)
 // The parts do not depend on each other and can run at the same time.
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const part = process.argv[2] ?? 'vision', out = ['vision', 'play'].includes(part) ? null : part; if (out) mkdirSync(out, { recursive: true });
+const part = process.argv[2] ?? 'vision', out = ['vision', 'play', 'retrieve'].includes(part) ? null : part; if (out) mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: part === 'play' ? { width: 384, height: 256 } : { width: 640, height: 384 } }), log = [];
+const page = await browser.newPage({ viewport: part === 'play' || part === 'retrieve' ? { width: 384, height: 256 } : { width: 640, height: 384 } }), log = [];
 page.on('console', (m) => m.type() === 'error' && !/fonts\.g|ERR_/.test(m.text()) && log.push(m.text())); page.on('pageerror', (e) => log.push(e.message));
 const t0 = Date.now(); await page.goto(new URL('../dist/index.html?test', import.meta.url).href, { waitUntil: 'commit' });
 await page.waitForFunction(() => globalThis.tte || globalThis.tteError, null, { timeout: 280000 }); assert.equal(await page.evaluate(() => globalThis.tteError ?? ''), ''); console.log(`loaded in ${((Date.now() - t0) / 1000).toFixed(1)} s on a software renderer`);
@@ -22,8 +23,35 @@ await page.evaluate(() => {
 });
 const check = async (name, f) => { const r = await page.evaluate(f); console.log(name, JSON.stringify(r)); return r; };
 
-await page.getByRole('button', { name: 'Begin' }).click();
-if (!out) {
+const chapter = part === 'retrieve' || process.argv[3] === 'retrieve' ? 'retrieve' : 'patch';
+await page.getByRole('button', { name: chapter === 'retrieve' ? 'The lost retrieve' : 'The flower patch' }).click();
+const look = (k, from) => page.evaluate(([k, from]) => { const x = tte.W.info(20 + k * 2), z = tte.W.info(21 + k * 2); tte.W.test_place(x + Math.sin(0.4) * from, 0, z + Math.cos(0.4) * from, 0.4, -Math.atan(0.46 / from)); }, [k, from]);
+if (chapter === 'retrieve' && !out) {
+  const key = async (k) => { await page.keyboard.press(k); await page.evaluate(() => run(15, 0.05)); }, state = () => page.evaluate(() => ({ stage: tte.W.info(14), carry: tte.W.info(16), misses: tte.W.info(15) }));
+  await look(0, 0.6); await key('KeyE'); let r = await state(); assert.deepEqual([r.stage, r.carry], [1, 1], 'takes the toy by the gate');
+  const mark = (n) => console.log(n, ((Date.now() - t0) / 1000).toFixed(1) + ' s'); mark('taken');
+  await key('Tab'); assert.equal(await page.evaluate(() => tte.W.info(1)), 0, 'no bee in this chapter');
+  assert(await page.evaluate(() => until(() => tte.W.info(14) === 2)), 'thrown'); r = await state(); assert.equal(r.carry, 0); await page.evaluate(() => run(9, 0.05)); mark('thrown'); // the eyes open again
+  // The violet roll and the blue toy: one color to the dog, two to a person. Averages the cloth near the middle of the picture, leaving out sand, grass and rope.
+  const middle = async (k, person) => { await look(k, 0.5); return page.evaluate((p) => { tte.W.test_draw(p); const q = shot(), w = tte.canvas.width, h = tte.canvas.height, s = [0, 0, 0]; let n = 0; for (let y = -20; y < 21; y++) for (let x = -20; x < 21; x++) { const i = (((h >> 1) + y) * w + (w >> 1) + x) * 4; if (q[i + 2] > 1.25 * Math.max(q[i], q[i + 1])) { n++; for (let c = 0; c < 3; c++) s[c] += q[i + c]; } } if (n < 60) throw new Error(`only ${n} pixels of cloth in view`); return s.map((v) => v / n); }, person); };
+  const hue = (c) => { const m = Math.max(...c); return c.map((x) => +(x / m).toFixed(2)); }, c = {}; for (const [n, k] of [['toy', 0], ['violet', 3]]) for (const who of [0, 1]) c[`${n} ${who ? 'person' : 'dog'}`] = hue(await middle(k, who));
+  console.log('colors', JSON.stringify(c)); const gap = (a, b) => Math.max(...a.map((x, i) => Math.abs(x - b[i]))); assert(gap(c['toy dog'], c['violet dog']) < 0.12 && gap(c['toy person'], c['violet person']) > 0.2, 'the violet roll fools only the dog');
+  await look(3, 0.6); await key('KeyE'); r = await state(); assert.deepEqual([r.carry, r.misses], [4, 1], 'a wrong pick'); await key('KeyE');
+  await look(0, 0.6); await page.keyboard.down('KeyF'); await page.evaluate(() => run(12, 0.05)); assert.match(await page.locator('#nose').textContent(), /home/); await page.keyboard.up('KeyF'); await page.evaluate(() => run(6, 0.05));
+  await key('KeyE'); r = await state(); assert.deepEqual([r.stage, r.carry], [3, 1], 'found'); mark('found');
+  await page.evaluate(() => tte.W.test_place(0.1, 0, 7.4, 0, -0.2)); await key('KeyE'); r = await state(); assert.deepEqual([r.stage, r.carry], [4, 0], 'home');
+  await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Choose another chapter' }).click(); await page.getByRole('button', { name: 'The flower patch' }).click(); await page.evaluate(() => run(2)); assert.equal(await page.evaluate(() => tte.W.info(13)), 0, 'the flower patch still opens');
+  assert.deepEqual(log, []); console.log('retrieve: all checks passed');
+} else if (chapter === 'retrieve') {
+  const take = async (name, person = 0) => { const [url, tris, draws] = await page.evaluate((p) => { tte.W.test_draw(p); return [tte.canvas.toDataURL('image/jpeg', 0.92), tte.W.info(5), tte.W.info(6)]; }, person); (await import('node:fs')).writeFileSync(`${out}/${name}.jpg`, Buffer.from(url.split(',')[1], 'base64')); console.log(name, Math.round(tris / 1000) + 'k triangles', draws, 'draws'); };
+  // Waiting is done small: many large frames in a row exhaust a software renderer's memory.
+  const big = async (on) => { await page.setViewportSize(on ? { width: 1280, height: 704 } : { width: 384, height: 256 }); await page.waitForTimeout(300); };
+  await big(1); await page.evaluate(() => run(1)); await take('gate'); await big(0);
+  await look(0, 0.6); await page.keyboard.press('KeyE'); await page.evaluate(() => run(110)); await big(1); await page.evaluate(() => { tte.W.test_place(0.6, 0, -5.6, 0.05, -0.12); run(1); }); await take('meadow');
+  await look(3, 1.3); await page.evaluate(() => run(1)); await take('violet-dog'); await take('violet-person', 1);
+  await look(0, 1.3); await page.evaluate(() => run(1)); await take('toy-dog'); await take('toy-person', 1);
+  await big(0); await look(0, 0.6); await page.keyboard.press('KeyE'); await page.evaluate(() => run(22)); await big(1); await page.evaluate(() => { tte.W.test_place(0.5, 0, -1.5, 3.1, -0.05); run(1); }); await take('carry');
+} else if (!out) {
 await page.keyboard.down('KeyW'); await page.evaluate(() => run(12)); await page.keyboard.up('KeyW');
 let r = await check('dog: color', () => { tte.W.test_place(0, 0, 1.6, 0, -0.1); tte.W.test_draw(0); const p = shot(); let gap = 0, blue = 0; for (let i = 0; i < p.length; i += 4) { gap = Math.max(gap, Math.abs(p[i] - p[i + 1])); blue = Math.max(blue, Math.abs(p[i + 2] - p[i])); } return { gap, blue, stage: tte.W.info(0) }; });
 assert(r.gap <= 1 && r.blue > 60, 'dog view keeps only the blue to yellow axis');

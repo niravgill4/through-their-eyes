@@ -2,6 +2,26 @@
 
 Updated 2026-12-25. The game is now built in Rust for the browser, in `rust/`. The browser prototype in `prototype/` and the Unreal version are stopped and kept for reference.
 
+# Rust: the lost retrieve (`rust/`)
+
+Playable from start to finish: learn the blue toy by the gate, watch it go, find it in the dry grass beyond the wash, carry it home, and take it up again for a new hiding place. It has only run on a software renderer with scripted input.
+
+| Checked | Evidence |
+| --- | --- |
+| Three rounds at 30, 60 and 144 steps per second, with every wrong pick, a drop on the way, and a new hiding place each time | `rust/tests/retrieve.rs` |
+| Nine hiding places are beyond the wash, clear of trees and stones, and used about evenly. The drawn ground matches the ground things lie on | same |
+| The violet roll has the toy's color under the dog model and a different one for a person | same, and from the finished picture in `rust/tests/browser.mjs retrieve` |
+| Eye height 0.5 m, stride by speed, and turning no tighter than 9 m/s2 of grip allows | `rust/tests/retrieve.rs` |
+| Real key events for pick up, put down, sniff and changing chapter. The test places the dog near each object | `rust/tests/browser.mjs retrieve` |
+
+**Not verified:** play by a person, including how hard the search is; frame rate on a real graphics card. In the software renderer a frame in the meadow took less time than one in the flower patch.
+
+**Estimates:** the dog's stride (a scaling rule after Alexander and Jayes 1983, coefficients from memory and not checked against the paper), its speeds, grip and muzzle size. They suit a medium dog about 50 cm at the shoulder and are not measurements of one.
+
+**Changed in the flower patch too:** the dog's body now turns at a dog's pace instead of sliding sideways, picking up lowers the head, and the muzzle is smaller and can be turned off.
+
+**Next:** the dog view's color and sharpness tests.
+
 # Rust flower patch (`rust/`)
 
 The dog-to-bee encounter is playable from start to finish. It has only run on a software renderer with scripted input.
@@ -20,7 +40,7 @@ The dog-to-bee encounter is playable from start to finish. It has only run on a 
 
 **Limits of what it shows** are the same as the prototype's, listed below. Ultraviolet values for surfaces are estimates.
 
-**Next:** get F3 numbers from Nirav's laptop, then build the dog's lost retrieve.
+**Next:** get F3 numbers from Nirav's laptop.
 
 # Browser prototype (`prototype/`, stopped)
 

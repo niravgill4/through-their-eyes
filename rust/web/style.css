@@ -13,9 +13,9 @@ html,body{height:100%;overflow:hidden;background:var(--night);color:var(--ink);f
 .pane>div{width:min(27rem,100%);padding:clamp(1.5rem,8vh,5rem) 1.5rem 2rem clamp(1.5rem,6vw,6rem)}
 .wide{background:rgba(18,14,10,.88)}.wide>div{width:min(44rem,100%);margin:0 auto;padding-inline:1.5rem}
 h1{font-weight:300;font-size:3.1rem;line-height:1.02;letter-spacing:-.015em;margin-bottom:1rem}h2{font-weight:400;font-size:1.9rem;margin:.4rem 0 1rem}h3{font-weight:500;font-size:1.08rem;margin:1.3rem 0 .3rem}
-.dim,small{color:var(--dim)}small{display:block;font-size:.86rem;grid-row:2;grid-column:1}
+.dim,small{color:var(--dim)}nav small{font-size:.95rem}small{display:block;font-size:.86rem;grid-row:2;grid-column:1}
 nav{display:flex;flex-direction:column;align-items:flex-start;margin:1.6rem 0}
-button,select{font:inherit;color:inherit;cursor:pointer}button{background:none;border:0;border-bottom:1px solid transparent;padding:.42rem 0;font-size:1.3rem;min-height:44px}
+button,select{font:inherit;color:inherit;cursor:pointer}button{background:none;border:0;border-bottom:1px solid transparent;padding:.42rem 0;font-size:1.3rem;min-height:44px;text-align:left}
 button:hover{border-color:var(--mark)}.link{font-size:1rem;text-decoration:underline;text-underline-offset:.2em}
 :focus-visible{outline:2px solid var(--mark);outline-offset:4px;border-radius:2px}
 label{display:grid;grid-template-columns:minmax(0,1fr) 11rem;gap:.1rem 1rem;align-items:center;min-height:44px;padding:.5rem 0;border-bottom:1px solid var(--rule)}

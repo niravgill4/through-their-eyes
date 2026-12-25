@@ -3,8 +3,16 @@ use crate::{actors::Flower, game::*, gl::{self, Program}, land::WIND, math::*, m
 
 const SUN: V3 = v3(-0.8747, 0.4592, 0.1531);
 const SHADOW_PX: u32 = 2048;
-const SHADOW_C: V3 = v3(0.0, 0.35, 0.05);
-const SHADOW_E: [f32; 3] = [0.85, 4.2, 24.0];
+/// Middle and reach of each shadow map, finest first. They sit where the player looks closely.
+fn shadow_areas(g: &Game) -> [(V3, f32); 3] {
+    use crate::retrieve::Stage::*;
+    const PATCH: V3 = v3(0.0, 0.35, 0.05);
+    match &g.retrieve {
+        None => [(PATCH, 0.85), (PATCH, 4.2), (PATCH, 24.0)],
+        Some(r) if matches!(r.stage, Learn | Held | Home) => { let gate = v3(0.1, 0.3, 7.2); [(gate, 1.4), (gate, 5.0), (v3(0.0, 0.35, -4.0), 26.0)] }
+        _ => [(v3(0.0, 0.5, -10.0), 4.7), (v3(0.0, 0.4, -7.0), 11.0), (v3(0.0, 0.35, -4.0), 26.0)],
+    }
+}
 const SHADOW_D: f32 = 40.0;
 const SURFACES: u32 = 8;
 pub const FOV: [f32; 2] = [62.0, 74.0];
@@ -14,7 +22,7 @@ fn header() -> String {
     let v = |v: V3| format!("vec3({:?},{:?},{:?})", v.x, v.y, v.z);
     let (r, u) = sun_axes();
     let mut s = String::from("#version 300 es\nprecision highp float; precision highp int; precision highp sampler2DArray;\n");
-    for (n, x) in [("SUN", SUN), ("SUN_R", r), ("SUN_U", u), ("SHADOW_C", SHADOW_C), ("SHADOW_E", v3(SHADOW_E[0], SHADOW_E[1], SHADOW_E[2])), ("WIND", v3(WIND[0], WIND[1], WIND[2]))] { s += &format!("const vec3 {n}={};\n", v(x)); }
+    for (n, x) in [("SUN", SUN), ("SUN_R", r), ("SUN_U", u), ("WIND", v3(WIND[0], WIND[1], WIND[2]))] { s += &format!("const vec3 {n}={};\n", v(x)); }
     for (n, x) in [("SHADOW_PX", SHADOW_PX as f32), ("SHADOW_D", SHADOW_D), ("UV_BASE", honeybee::LIGULE_UV_BASE), ("UV_TIP", honeybee::LIGULE_UV_TIP), ("UV_FALLBACK", honeybee::UV_FALLBACK)] { s += &format!("const float {n}={x:?};\n"); }
     s + &format!("#define GROUPS {GROUPS}\n")
 }
@@ -29,10 +37,11 @@ struct Programs { solid: Program, ground: Program, grass: Program, sky: Program,
 /// Everything whose size follows the window.
 struct Targets { w: u32, h: u32, samples: u32, scene: u32, level: Vec<u32>, tmp: Vec<u32>, fine: Vec<u32>, coarse: Vec<u32> }
 pub struct Renderer {
-    p: Programs, solid: u32, ground: (u32, u32), blades: Vec<Patch>, blade_vaos: Vec<u32>, parts: Parts, surfaces: u32, dome: u32, band: u32, shadows: u32,
+    p: Programs, solid: u32, ground: [(u32, u32); 2], blades: Vec<Patch>, blade_vaos: Vec<u32>, parts: Parts, surfaces: u32, dome: u32, band: u32, shadows: u32, /// Shadow maps still to redraw, one bit each, and where each was last drawn.
+    due: u32, cast: [f32; 12],
     t: Option<Targets>, pub canvas: (u32, u32), pub scale: f32, pub samples: u32, order: Vec<(f32, usize)>, mats: Vec<f32>, pub triangles: u32, pub draws: u32,
 }
-pub struct Assets { pub mesh: crate::mesh::Mesh, pub parts: Parts, pub ground: (Vec<GroundVertex>, Vec<u32>), pub grass: (Vec<Blade>, Vec<Patch>) }
+pub struct Assets { pub mesh: crate::mesh::Mesh, pub parts: Parts, pub ground: [(Vec<GroundVertex>, Vec<u32>); 2], pub grass: (Vec<Blade>, Vec<Patch>) }
 
 impl Renderer {
     pub fn new(a: Assets) -> Renderer {
@@ -53,13 +62,16 @@ impl Renderer {
         let vb = gl::upload(gl::VERTICES, &a.mesh.v);
         let solid = gl::vao(gl::upload(gl::INDICES, &a.mesh.i));
         for (slot, size, kind, off) in [(0, 3, 0, 0), (1, 4, 1, 12), (2, 2, 0, 16), (3, 4, 2, 24), (4, 4, 3, 28)] { gl::attrib(vb, slot, size, kind, 32, off, 0); }
-        let gb = gl::upload(gl::VERTICES, &a.ground.0);
-        let ground = (gl::vao(gl::upload(gl::INDICES, &a.ground.1)), a.ground.1.len() as u32);
-        for (slot, size, off) in [(0, 3, 0), (1, 3, 12), (2, 4, 24)] { gl::attrib(gb, slot, size, 0, 40, off, 0); }
+        let ground = a.ground.map(|(v, i)| {
+            let gb = gl::upload(gl::VERTICES, &v);
+            let vao = gl::vao(gl::upload(gl::INDICES, &i));
+            for (slot, size, off) in [(0, 3, 0), (1, 3, 12), (2, 4, 24)] { gl::attrib(gb, slot, size, 0, 40, off, 0); }
+            (vao, i.len() as u32)
+        });
         let bb = gl::upload(gl::VERTICES, &a.grass.0);
         let blade_vaos = a.grass.1.iter().map(|c| { let v = gl::vao(0); for s in 0..3 { gl::attrib(bb, s, 4, 0, 48, c.first * 48 + s * 16, 1); } v }).collect();
         Renderer {
-            p, solid, ground, blades: a.grass.1, blade_vaos, parts: a.parts, surfaces: gl::surface_arrays(1024, SURFACES), dome: gl::colour_target(2048, 1024, 1), band: gl::colour_target(6144, 384, 1), shadows: gl::shadow_array(SHADOW_PX, 3),
+            p, solid, ground, blades: a.grass.1, blade_vaos, parts: a.parts, surfaces: gl::surface_arrays(1024, SURFACES), dome: gl::colour_target(2048, 1024, 1), band: gl::colour_target(6144, 384, 1), shadows: gl::shadow_array(SHADOW_PX, 3), due: 0, cast: [0.0; 12],
             t: None, canvas: (0, 0), scale: 1.0, samples: 4, order: vec![], mats: vec![], triangles: 0, draws: 0,
         }
     }
@@ -108,20 +120,27 @@ impl Renderer {
         let b = &g.wild_bee;
         let beat = if g.wings_beating() { (g.t * 190.0).sin() * 0.9 } else { 0.12 };
         let wing = |s: f32| { let p = b.turned(b.z, s * beat); p.at(b.point(v3(s * 0.0009, 0.0017, -0.0006))) };
-        for p in [g.toy, g.decoys[0], g.decoys[1], *b, wing(-1.0), wing(1.0), *cam] { m.extend(p.mat()); }
+        for p in std::iter::once(g.toy).chain(g.decoys).chain([*b, wing(-1.0), wing(1.0), *cam]) { m.extend(p.mat()); }
     }
     fn solid(&mut self, r: &std::ops::Range<u32>) { gl::draw_indexed(r.start, r.end - r.start); self.triangles += (r.end - r.start) / 3; self.draws += 1; }
 
-    /// Shadow maps hold the patch at rest, so they are drawn at load and again only when the toy has been moved.
-    pub fn shadows(&mut self, g: &Game) {
+    /// Shadow maps hold the plants at rest, so they are drawn at load and again only when something on the ground has moved.
+    /// Then one is redrawn each frame, so that picking something up does not hold up a picture.
+    pub fn shadows(&mut self, g: &mut Game) {
+        if std::mem::take(&mut g.toy_moved) { self.due = 7; }
+        let all = std::mem::take(&mut g.relight);
+        if self.due == 0 { return; }
         self.matrices(g, &Pose::ID);
         let rests: Vec<f32> = g.flowers.iter().flat_map(|f| f.rest.mat()).collect();
         let (r, u) = sun_axes();
         gl::state(3);
-        for (i, e) in SHADOW_E.into_iter().enumerate() {
+        for (i, (mid, e)) in shadow_areas(g).into_iter().enumerate() {
+            if self.due >> i & 1 == 0 { continue; }
+            self.due &= !(1 << i);
+            self.cast[i * 4..i * 4 + 4].copy_from_slice(&[mid.dot(r), mid.dot(u), mid.dot(SUN), e]);
             gl::target(self.shadows, i as u32, SHADOW_PX, SHADOW_PX);
             gl::clear();
-            let row = |a: V3, k: f32| [a.x * k, a.y * k, a.z * k, -a.dot(SHADOW_C) * k];
+            let row = |a: V3, k: f32| [a.x * k, a.y * k, a.z * k, -a.dot(mid) * k];
             let (a, b, c) = (row(r, 1.0 / e), row(u, 1.0 / e), row(SUN, -1.0 / SHADOW_D));
             let vp: [f32; 16] = std::array::from_fn(|k| [a[k / 4], b[k / 4], c[k / 4], (k / 4 == 3) as u8 as f32][k % 4]);
             self.p.solid_shadow.bind().mat("uVP", &vp).mat("uM", &self.mats).mat("uRest", &rests);
@@ -130,11 +149,12 @@ impl Renderer {
             self.solid(&props);
             for f in 0..g.flowers.len() { let d = self.parts.flowers[f].plant.clone(); self.solid(&d); }
             if g.carry != Some(Item::Toy) { let d = self.parts.toy.clone(); self.solid(&d); }
-            for k in 0..2 { if g.carry != Some(Item::Decoy(k)) { let d = self.parts.decoys[k].clone(); self.solid(&d); } }
+            for k in 0..g.decoys.len() { if g.carry != Some(Item::Decoy(k)) && g.decoys[k].o.y > -50.0 { let d = self.parts.decoys[k].clone(); self.solid(&d); } }
             self.p.grass_shadow.bind().mat("uVP", &vp).vec::<1>("uTime", &[0.0]).vec::<4>("uPush", &[0.0, -99.0, 0.0, 0.3]).vec::<4>("uLod", &[4.0, 2.0, 1.0, 0.0]);
             for (k, c) in self.blades.iter().enumerate() {
-                if c.near && (c.centre - SHADOW_C).len() < e * 1.5 + c.radius { gl::bind_vao(self.blade_vaos[k]); gl::draw_strips(9, c.count); }
+                if c.near && (!c.meadow || g.retrieve.is_some()) && (c.centre - mid).len() < e * 1.5 + c.radius { gl::bind_vao(self.blade_vaos[k]); gl::draw_strips(9, c.count); }
             }
+            if !all { break; }
         }
     }
 
@@ -154,7 +174,8 @@ impl Renderer {
         gl::texture(0, self.surfaces, 0);
         gl::texture(1, self.surfaces, 1);
         gl::texture(2, self.shadows, 0);
-        let lit_by = |p: &Program| { p.bind().mat("uVP", &vp).vec::<3>("uEye", &eye_at).tex("tShadow", 2); };
+        let cast = self.cast;
+        let lit_by = |p: &Program| { p.bind().mat("uVP", &vp).vec::<3>("uEye", &eye_at).vec::<4>("uSh", &cast).tex("tShadow", 2); };
         let ty = (FOV[i].to_radians() / 2.0).tan();
         let tx = ty * aspect;
         let (cx, cy) = ((1.0 + tx * tx).sqrt(), (1.0 + ty * ty).sqrt());
@@ -166,11 +187,11 @@ impl Renderer {
         gl::bind_vao(self.solid);
         if g.animal == Animal::Dog {
             let (m, b) = (self.parts.muzzle.clone(), self.parts.bee.clone());
-            self.solid(&m);
+            if g.options.muzzle { self.solid(&m); }
             if sees(g.wild_bee.o, 0.02) { self.solid(&b); }
         }
         if sees(g.toy.o, 0.3) { let r = self.parts.toy.clone(); self.solid(&r); }
-        for k in 0..2 { if sees(g.decoys[k].o, 0.3) { let r = self.parts.decoys[k].clone(); self.solid(&r); } }
+        for k in 0..g.decoys.len() { if g.decoys[k].o.y > -50.0 && sees(g.decoys[k].o, 0.3) { let r = self.parts.decoys[k].clone(); self.solid(&r); } }
         for (k, f) in g.flowers.iter().enumerate() {
             if sees(f.base + UP * (f.spec.head.y * 0.5), f.spec.head.y * 0.5 + 0.2) { let r = self.parts.flowers[k].plant.clone(); self.solid(&r); }
             if (f.head.o - cam.o).len() < 1.6 && sees(f.head.o, 0.03) { let r = self.parts.flowers[k].florets.clone(); self.solid(&r); }
@@ -181,7 +202,7 @@ impl Renderer {
         let mouse = if g.animal == Animal::Dog { [g.dog.x, g.dog.y, g.dog.z, 0.30] } else { [0.0, -99.0, 0.0, 0.3] };
         self.p.grass.vec::<1>("uTime", &[g.t]).vec::<4>("uPush", &mouse).vec::<3>("uCam", &eye_at);
         self.order.clear();
-        self.order.extend(self.blades.iter().enumerate().filter(|(_, c)| sees(c.centre, c.radius)).map(|(k, c)| (((c.centre - cam.o).len() - c.radius).max(0.0), k)));
+        self.order.extend(self.blades.iter().enumerate().filter(|(_, c)| (!c.meadow || g.retrieve.is_some()) && sees(c.centre, c.radius)).map(|(k, c)| (((c.centre - cam.o).len() - c.radius).max(0.0), k)));
         self.order.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
         for &(d, k) in &self.order {
             let c = &self.blades[k];
@@ -197,8 +218,9 @@ impl Renderer {
         lit_by(&self.p.ground);
         let toy = if g.carry == Some(Item::Toy) { g.toy.o } else { v3(0.0, -99.0, 0.0) };
         self.p.ground.tex("tMap", 0).tex("tNrm", 1).vec::<4>("uBlob", &[g.dog.x, g.dog.y, g.dog.z, 0.34, toy.x, toy.y - 0.2, toy.z, 0.16]);
-        gl::bind_vao(self.ground.0);
-        self.solid(&(0..self.ground.1));
+        let ground = self.ground[g.retrieve.is_some() as usize];
+        gl::bind_vao(ground.0);
+        self.solid(&(0..ground.1));
 
         self.p.solid.bind();
         gl::bind_vao(self.solid);
@@ -279,5 +301,5 @@ pub fn share(m: Marking) -> f32 { if m == Marking::Large { honeybee::LUVP_LARGE_
 pub fn assets(flowers: &[Flower]) -> (Assets, Vec<crate::actors::Post>) {
     let (mesh, parts, posts) = world::build(flowers);
     debug_assert_eq!(Layer::Plain as u32 + 1, SURFACES);
-    (Assets { mesh, parts, ground: world::ground(200), grass: world::grass(42000) }, posts)
+    (Assets { mesh, parts, ground: [world::ground(200), world::ground_retrieve()], grass: world::grass(42000) }, posts)
 }

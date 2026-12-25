@@ -1,5 +1,5 @@
 //! What the web page can call. Plain numbers go in and out; text is read from a buffer after `poll`.
-use crate::{actors::*, game::Game, perception::{Animal, Preset}, render::*, story::Marking};
+use crate::{actors::*, game::{Chapter, Game, Item}, perception::{Animal, Preset}, render::*, story::Marking};
 use std::cell::RefCell;
 
 struct App { g: Game, r: Renderer, held: [bool; 9], axis: (f32, f32), look: (f32, f32), preset: Preset, out: Vec<String>, text: String, playing: bool, scent: Option<&'static str>, pace: Pace, no_uv: bool, swap: bool }
@@ -41,7 +41,7 @@ impl App {
     }
     fn draw(&mut self) {
         if !self.g.frozen {
-            if std::mem::take(&mut self.g.toy_moved) { self.r.shadows(&self.g); }
+            self.r.shadows(&mut self.g);
             let m = self.marks();
             self.r.scene(&self.g, m);
         }
@@ -65,8 +65,9 @@ pub extern "C" fn load(step: u32, seed: u32) -> f32 {
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn resize(w: u32, h: u32) { app(|a| { a.r.canvas = (w, h); a.r.resize(); }) }
+/// 0 the flower patch, 1 the lost retrieve.
 #[unsafe(no_mangle)]
-pub extern "C" fn restart() { app(|a| { a.g.restart(); a.held = [false; 9]; a.swap = false; a.no_uv = false; }) }
+pub extern "C" fn restart(chapter: u32) { app(|a| { a.g.restart(if chapter == 1 { Chapter::Retrieve } else { Chapter::Flowers }); a.held = [false; 9]; a.swap = false; a.no_uv = false; }) }
 #[unsafe(no_mangle)]
 pub extern "C" fn play(on: u32) { app(|a| { a.playing = on != 0; if !a.playing { a.held = [false; 9]; a.g.frozen = false; } }) }
 /// 0 forward, 1 back, 2 left, 3 right, 4 fast, 5 up, 6 down, 7 sniff, 8 compare.
@@ -75,17 +76,17 @@ pub extern "C" fn hold(action: usize, on: u32) { app(|a| if let Some(h) = a.held
 /// 0 change animal, 1 pick up or put down, 2 hint.
 #[unsafe(no_mangle)]
 pub extern "C" fn press(action: u32) {
-    app(|a| match action { 0 => a.g.switch(), 1 => a.g.use_mouth(), _ => { let h = a.g.story.hint(a.g.animal == Animal::Bee); a.out.push(format!("c{h}")) } })
+    app(|a| match action { 0 => a.g.switch(), 1 => a.g.use_mouth(), _ => { let h = a.g.hint(); a.out.push(format!("c{h}")) } })
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn look(x: f32, y: f32) { app(|a| { a.look.0 += x; a.look.1 += y; }) }
 #[unsafe(no_mangle)]
 pub extern "C" fn stick(x: f32, y: f32) { app(|a| a.axis = (x, y)) }
-/// 0 research view, 1 reduced motion, 2 landing help, 3 automatic resolution.
+/// 0 research view, 1 reduced motion, 2 landing help, 3 automatic resolution, 4 show the muzzle.
 #[unsafe(no_mangle)]
 pub extern "C" fn option(id: u32, v: f32) {
     let on = v > 0.5;
-    app(|a| match id { 0 => a.preset = if on { Preset::Research } else { Preset::Cinematic }, 1 => a.g.options.reduced_motion = on, 2 => a.g.options.landing_assist = on, _ => a.pace.on = on })
+    app(|a| match id { 0 => a.preset = if on { Preset::Research } else { Preset::Cinematic }, 1 => a.g.options.reduced_motion = on, 2 => a.g.options.landing_assist = on, 4 => a.g.options.muzzle = on, _ => a.pace.on = on })
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn frame(dt: f32, gpu_ms: f32) {
@@ -102,7 +103,7 @@ pub extern "C" fn frame(dt: f32, gpu_ms: f32) {
             let c = Cmd { mx: x, my: y, look, fast: h[4], up: h[5], down: h[6], sniff: h[7] };
             a.g.update(dt.min(0.05), &c);
             for s in std::mem::take(&mut a.g.said) { a.out.push(format!("c{}", s.text())); }
-            for e in std::mem::take(&mut a.g.events) { a.out.push(match e { Event::Step(v) => format!("s{v}"), Event::Landed => "l".into(), Event::Launched => "u".into(), Event::Tap | Event::Missed => "t".into(), Event::Edge => continue }); }
+            for e in std::mem::take(&mut a.g.events) { a.out.push(match e { Event::Step(v) => format!("s{v}"), Event::Landed => "l".into(), Event::Launched => "u".into(), Event::Tap | Event::Missed => "t".into(), Event::Blink => "b".into(), Event::Edge | Event::Mouth => continue }); }
             let scent = a.g.scent();
             if scent != a.scent { a.scent = scent; a.out.push(format!("n{}", scent.unwrap_or(""))); }
         }
@@ -119,7 +120,7 @@ pub extern "C" fn info(i: u32) -> f32 {
     app(|a| match i {
         0 => a.g.story.stage as u32 as f32,
         1 => a.g.animal as u32 as f32,
-        2 => a.g.story.can_switch() as u32 as f32,
+        2 => a.g.can_switch() as u32 as f32,
         3 => if a.g.bee.on.is_some() { a.g.story.drink } else { 0.0 },
         4 => a.g.bee.v.len(),
         5 => a.r.triangles as f32,
@@ -130,6 +131,12 @@ pub extern "C" fn info(i: u32) -> f32 {
         10 => a.g.t,
         11 => a.g.story.reward_side as f32,
         12 => a.g.bee.on.is_some() as u32 as f32,
+        13 => a.g.retrieve.is_some() as u32 as f32,
+        14 => a.g.retrieve.as_ref().map_or(-1.0, |r| r.stage as u32 as f32),
+        15 => a.g.retrieve.as_ref().map_or(0.0, |r| r.misses as f32),
+        16 => match a.g.carry { None => 0.0, Some(Item::Toy) => 1.0, Some(Item::Decoy(i)) => 2.0 + i as f32 },
+        // 20, 21 the toy's x and z; then each look-alike's
+        20.. => { let k = (i as usize - 20) / 2; let p = if k == 0 { a.g.toy } else { a.g.decoys[(k - 1).min(3)] }; if i % 2 == 0 { p.o.x } else { p.o.z } }
         _ => 0.0,
     })
 }
@@ -139,7 +146,7 @@ pub extern "C" fn info(i: u32) -> f32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn test_place(x: f32, y: f32, z: f32, yaw: f32, pitch: f32) {
     app(|a| {
-        if a.g.animal == Animal::Dog { let d = &mut a.g.dog; (d.x, d.z, d.yaw, d.pitch) = (x, z, yaw, pitch); d.y = crate::land::height(x, z); }
+        if a.g.animal == Animal::Dog { let d = &mut a.g.dog; (d.x, d.z, d.yaw, d.pitch, d.body, d.speed) = (x, z, yaw, pitch, yaw, 0.0); d.y = crate::land::height(x, z); }
         else { let b = &mut a.g.bee; b.on = None; b.v = Default::default(); b.p = crate::math::v3(x, y, z); (b.yaw, b.pitch, b.roll) = (yaw, pitch, 0.0); }
     })
 }
@@ -154,7 +161,7 @@ pub extern "C" fn test_face(flower: usize, distance: f32) {
 #[unsafe(no_mangle)]
 pub extern "C" fn test_uv(mode: u32) { app(|a| { a.swap = mode == 1; a.no_uv = mode == 2; }) }
 #[unsafe(no_mangle)]
-pub extern "C" fn test_draw(as_person: u32) { app(|a| { a.g.frozen = false; a.g.toy_moved = false; let m = a.marks(); a.r.scene(&a.g, m); a.r.view(a.g.animal, a.preset, as_person != 0, 0); }) }
+pub extern "C" fn test_draw(as_person: u32) { app(|a| { a.g.frozen = false; let m = a.marks(); a.r.scene(&a.g, m); a.r.view(a.g.animal, a.preset, as_person != 0, 0); }) }
 #[unsafe(no_mangle)]
 pub extern "C" fn test_grating(cpd: f32, raw: u32) { app(|a| { a.r.grating(cpd, a.g.animal); a.r.view(a.g.animal, a.preset, false, raw); }) }
 #[unsafe(no_mangle)]
