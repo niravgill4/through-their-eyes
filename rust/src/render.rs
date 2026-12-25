@@ -39,7 +39,7 @@ struct Targets { w: u32, h: u32, samples: u32, scene: u32, level: Vec<u32>, tmp:
 pub struct Renderer {
     p: Programs, solid: u32, ground: [(u32, u32); 2], blades: Vec<Patch>, blade_vaos: Vec<u32>, parts: Parts, surfaces: u32, dome: u32, band: u32, shadows: u32, /// Shadow maps still to redraw, one bit each, and where each was last drawn.
     due: u32, cast: [f32; 12],
-    t: Option<Targets>, pub canvas: (u32, u32), pub scale: f32, pub samples: u32, order: Vec<(f32, usize)>, mats: Vec<f32>, pub triangles: u32, pub draws: u32,
+    t: Option<Targets>, pub canvas: (u32, u32), pub scale: f32, pub samples: u32, pub fov: [f32; 2], board: Option<Program>, order: Vec<(f32, usize)>, mats: Vec<f32>, pub triangles: u32, pub draws: u32,
 }
 pub struct Assets { pub mesh: crate::mesh::Mesh, pub parts: Parts, pub ground: [(Vec<GroundVertex>, Vec<u32>); 2], pub grass: (Vec<Blade>, Vec<Patch>) }
 
@@ -72,7 +72,7 @@ impl Renderer {
         let blade_vaos = a.grass.1.iter().map(|c| { let v = gl::vao(0); for s in 0..3 { gl::attrib(bb, s, 4, 0, 48, c.first * 48 + s * 16, 1); } v }).collect();
         Renderer {
             p, solid, ground, blades: a.grass.1, blade_vaos, parts: a.parts, surfaces: gl::surface_arrays(1024, SURFACES), dome: gl::colour_target(2048, 1024, 1), band: gl::colour_target(6144, 384, 1), shadows: gl::shadow_array(SHADOW_PX, 3), due: 0, cast: [0.0; 12],
-            t: None, canvas: (0, 0), scale: 1.0, samples: 4, order: vec![], mats: vec![], triangles: 0, draws: 0,
+            t: None, canvas: (0, 0), scale: 1.0, samples: 4, fov: FOV, board: None, order: vec![], mats: vec![], triangles: 0, draws: 0,
         }
     }
     /// Paints surfaces and sky a piece at a time, so the page can show progress. Returns false when done.
@@ -164,7 +164,7 @@ impl Renderer {
         let t = self.t.as_ref().unwrap();
         let (w, h, scene, lit) = (t.w, t.h, t.scene, t.level[0]);
         let aspect = self.canvas.0 as f32 / self.canvas.1 as f32;
-        let vp = mul(&perspective(FOV[i], aspect, NEAR[i], 400.0), &cam.view());
+        let vp = mul(&perspective(self.fov[i], aspect, NEAR[i], 400.0), &cam.view());
         let eye_at = [cam.o.x, cam.o.y, cam.o.z];
         (self.triangles, self.draws) = (0, 0);
         self.matrices(g, &cam);
@@ -176,7 +176,7 @@ impl Renderer {
         gl::texture(2, self.shadows, 0);
         let cast = self.cast;
         let lit_by = |p: &Program| { p.bind().mat("uVP", &vp).vec::<3>("uEye", &eye_at).vec::<4>("uSh", &cast).tex("tShadow", 2); };
-        let ty = (FOV[i].to_radians() / 2.0).tan();
+        let ty = (self.fov[i].to_radians() / 2.0).tan();
         let tx = ty * aspect;
         let (cx, cy) = ((1.0 + tx * tx).sqrt(), (1.0 + ty * ty).sqrt());
         let sees = |c: V3, r: f32| { let q = cam.inv_point(c); q.z < r && q.x.abs() < -q.z * tx + r * cx && q.y.abs() < -q.z * ty + r * cy };
@@ -262,7 +262,7 @@ impl Renderer {
     pub fn view(&self, animal: Animal, preset: Preset, as_person: bool, raw: u32) {
         let t = self.t.as_ref().unwrap();
         gl::state(0);
-        let focal = eye::focal_px(t.h as f32, FOV[animal as usize]);
+        let focal = eye::focal_px(t.h as f32, self.fov[animal as usize]);
         let (fine, wide) = eye::sigma_deg(animal, preset);
         let px = |deg: f32| deg.to_radians() * focal;
         let raw = [raw as f32];
@@ -293,8 +293,25 @@ impl Renderer {
         let t = self.t.as_ref().unwrap();
         gl::state(0);
         gl::target(t.level[0], 0, t.w, t.h);
-        make(&[QUAD], &[include_str!("shaders/grating.frag")]).bind().vec::<4>("uG", &[cpd, eye::focal_px(t.h as f32, FOV[animal as usize]), t.w as f32, 0.0]);
+        make(&[QUAD], &[include_str!("shaders/grating.frag")]).bind().vec::<4>("uG", &[cpd, eye::focal_px(t.h as f32, self.fov[animal as usize]), t.w as f32, 0.0]);
         gl::draw_triangles(3);
+    }
+    /// Replaces the scene with a flat board `distance` metres away: a grating, or the given color samples (R, G, B, UV) side by side.
+    /// It uses the game's camera, anti-aliasing and resolve, so distance, resolution and field of view act as they do on the scene.
+    pub fn test_board(&mut self, animal: Animal, distance: f32, grating: [f32; 3], samples: &[[f32; 4]]) {
+        let (i, aspect) = (animal as usize, self.canvas.0 as f32 / self.canvas.1 as f32);
+        let t = self.t.as_ref().unwrap();
+        let mut c = [0.0; 32];
+        for (k, s) in samples.iter().take(8).enumerate() { c[k * 4..k * 4 + 4].copy_from_slice(s); }
+        gl::state(0);
+        gl::target(t.scene, 0, t.w, t.h);
+        gl::clear();
+        self.board.get_or_insert_with(|| make(&[include_str!("shaders/board.vert")], &[include_str!("shaders/board.frag")])).bind()
+            .mat("uP", &perspective(self.fov[i], aspect, NEAR[i], 400.0)).vec::<1>("uD", &[distance])
+            .vec::<4>("uG", &[grating[0], grating[1], grating[2], samples.len().min(8) as f32])
+            .vec::<1>("uW", &[2.0 * distance * aspect * (self.fov[i].to_radians() / 2.0).tan()]).vec::<4>("uC", &c);
+        gl::draw_triangles(3);
+        gl::resolve(t.scene, t.level[0], t.w, t.h);
     }
 }
 pub fn share(m: Marking) -> f32 { if m == Marking::Large { honeybee::LUVP_LARGE_MEAN } else { honeybee::LUVP_SMALL_MEAN } }

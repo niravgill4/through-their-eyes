@@ -2,7 +2,7 @@
 use crate::{actors::*, game::{Chapter, Game, Item}, perception::{Animal, Preset}, render::*, story::Marking};
 use std::cell::RefCell;
 
-struct App { g: Game, r: Renderer, held: [bool; 9], axis: (f32, f32), look: (f32, f32), preset: Preset, out: Vec<String>, text: String, playing: bool, scent: Option<&'static str>, pace: Pace, no_uv: bool, swap: bool }
+struct App { g: Game, r: Renderer, held: [bool; 9], axis: (f32, f32), look: (f32, f32), preset: Preset, out: Vec<String>, text: String, playing: bool, scent: Option<&'static str>, pace: Pace, no_uv: bool, swap: bool, samples: Vec<[f32; 4]> }
 /// Lowers the drawing resolution when frames are slow and raises it when there is room.
 struct Pace { on: bool, frames: u32, dt: f32, gpu: f32, gpu_n: u32, step: usize, dropped: bool, before: f32, useless: u32 }
 const STEPS: [(f32, u32); 7] = [(1.0, 4), (0.87, 4), (0.75, 4), (0.75, 2), (0.65, 2), (0.56, 2), (0.48, 2)];
@@ -57,7 +57,7 @@ pub extern "C" fn load(step: u32, seed: u32) -> f32 {
         let (a, posts) = assets(&g.flowers);
         g.posts = posts;
         let pace = Pace { on: true, frames: 0, dt: 0.0, gpu: 0.0, gpu_n: 0, step: 0, dropped: false, before: 0.0, useless: 0 };
-        let app = App { g, r: Renderer::new(a), held: [false; 9], axis: (0.0, 0.0), look: (0.0, 0.0), preset: Preset::Cinematic, out: vec![], text: String::new(), playing: false, scent: None, pace, no_uv: false, swap: false };
+        let app = App { g, r: Renderer::new(a), held: [false; 9], axis: (0.0, 0.0), look: (0.0, 0.0), preset: Preset::Cinematic, out: vec![], text: String::new(), playing: false, scent: None, pace, no_uv: false, swap: false, samples: vec![] };
         APP.with(|a| *a.borrow_mut() = Some(app));
         return 0.2;
     }
@@ -166,3 +166,17 @@ pub extern "C" fn test_draw(as_person: u32) { app(|a| { a.g.frozen = false; let 
 pub extern "C" fn test_grating(cpd: f32, raw: u32) { app(|a| { a.r.grating(cpd, a.g.animal); a.r.view(a.g.animal, a.preset, false, raw); }) }
 #[unsafe(no_mangle)]
 pub extern "C" fn test_sigma(wide: u32) -> f32 { app(|a| { let s = crate::perception::sigma_deg(a.g.animal, a.preset); if wide != 0 { s.1 } else { s.0 } }) }
+/// Field of view in degrees from top to bottom, 0 for the game's own.
+#[unsafe(no_mangle)]
+pub extern "C" fn test_fov(deg: f32) { app(|a| { let i = a.g.animal as usize; a.r.fov[i] = if deg > 0.0 { deg } else { FOV[i] }; }) }
+/// Drawing resolution as a share of the window, which the game lowers by itself on a slow machine.
+#[unsafe(no_mangle)]
+pub extern "C" fn test_scale(k: f32) { app(|a| { a.r.scale = k; a.r.resize(); }) }
+/// A sine grating with bars `period` metres apart on a board `distance` metres away. raw as in `Renderer::view`.
+#[unsafe(no_mangle)]
+pub extern "C" fn test_bars(period: f32, distance: f32, contrast: f32, level: u32, raw: u32) { app(|a| { a.r.test_board(a.g.animal, distance, [period, contrast, level as f32], &[]); a.r.view(a.g.animal, a.preset, false, raw); }) }
+/// Adds one color sample in linear light. `test_samples` shows up to 8 and clears them.
+#[unsafe(no_mangle)]
+pub extern "C" fn test_sample(r: f32, g: f32, b: f32, uv: f32) { app(|a| a.samples.push([r, g, b, uv])) }
+#[unsafe(no_mangle)]
+pub extern "C" fn test_samples(as_person: u32) { app(|a| { let s = std::mem::take(&mut a.samples); a.r.test_board(a.g.animal, 1.0, [1.0, 0.0, 0.0], &s); a.r.view(a.g.animal, a.preset, as_person != 0, 0); }) }

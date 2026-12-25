@@ -7,6 +7,8 @@ rustup target add wasm32-unknown-unknown
 node tools/build.mjs                 # writes dist/index.html, one file; open it in a browser
 cargo test --release                 # rules, movement, landing, eye maths
 node tests/browser.mjs vision        # what each eye sees, Compare, blur (needs Playwright and Chromium)
+node tests/dog_view.mjs color         # the dog's colors, on matched and brightness-controlled samples
+node tests/dog_view.mjs 704          # the dog's sharpness, on gratings. Also 1088, 1440 and distance
 node tests/browser.mjs play          # the flower patch with real key events
 node tests/browser.mjs retrieve      # the lost retrieve with real key events, about 2 minutes
 ```
@@ -27,6 +29,8 @@ node tests/browser.mjs retrieve      # the lost retrieve with real key events, a
 2. The animal's blur, receptors and display colors are applied, or none of them for a person.
 
 Holding Compare skips step 1, so the scene cannot change.
+
+The dog's blur is one pass of 9 texture reads. Where it is wider than about 0.9 pixels, toward the edges of a large picture in Research, it takes 25.
 
 ## What keeps it light
 

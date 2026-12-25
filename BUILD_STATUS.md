@@ -2,6 +2,29 @@
 
 Updated 2026-12-25. The game is now built in Rust for the browser, in `rust/`. The browser prototype in `prototype/` and the Unreal version are stopped and kept for reference.
 
+# Rust: the dog view's color and sharpness (`rust/`)
+
+`rust/tests/dog_view.mjs` puts a flat test board in the game's own camera and measures the finished picture against `perception/profiles/dog.json`.
+
+| Checked | Result |
+| --- | --- |
+| Four color pairs matched in both of the dog's receptor signals | At most 0.04 of 255 apart to the dog, 72 to 131 apart to a person |
+| Blue against yellow at equal brightness for the dog, and with either up to 2.6 times brighter than the other | Always told apart by color |
+| 48 hues at two set brightnesses, against the separate reference maths | Worst difference 0.03 of 255 |
+| Gratings at 704, 1088 and 1440 lines, 40, 62 and 80 degree views, both presets, upright and level bars, middle to edge (240 readings) | Worst contrast error 0.034 |
+| Bars at 0.5, 2 and 8 m covering the same angle; one board moved from 0.5 to 3 m | Same picture; fades as the profile says |
+
+**Fixed:** the dog's blur was wrong wherever it is wider than about 0.6 pixels. In Research at 1440 lines, fine bars near the side edges came out at full strength with light and dark swapped.
+
+**What the display cannot show:**
+
+- At the game's 62 degree view the finest detail that can be drawn at the middle is 5.2 cycles per degree at 720 lines, 7.8 at 1080 and 10.5 at 1440. The profile's 12 is never reached, so on ordinary screens the screen limits detail as much as the dog's eye does. The measured dogs ranged from 5.5 to 19.5.
+- When the game lowers its resolution to 48% on a 1080 line screen, that falls to 3.8, below every dog measured in bright light, and bars at 2 cycles per degree keep 0.75 of their contrast instead of 0.94.
+- 4% of screen colors have no exact dog match on a screen and are pulled toward gray. Pure green is the worst.
+- All views share a tone curve that softens strong colors. No screen has been calibrated, so brightness and color on a real panel are unknown.
+
+**Not verified:** a real graphics card or screen, or the cost of the new blur on one. The tests show the game follows its model of a dog. They cannot show that a dog sees this, and the 12 cycles per degree and the shape of the blur are estimates.
+
 # Rust: the lost retrieve (`rust/`)
 
 Playable from start to finish: learn the blue toy by the gate, watch it go, find it in the dry grass beyond the wash, carry it home, and take it up again for a new hiding place. It has only run on a software renderer with scripted input.
@@ -20,7 +43,7 @@ Playable from start to finish: learn the blue toy by the gate, watch it go, find
 
 **Changed in the flower patch too:** the dog's body now turns at a dog's pace instead of sliding sideways, picking up lowers the head, and the muzzle is smaller and can be turned off.
 
-**Next:** the dog view's color and sharpness tests.
+**Next:** the hawk chapter.
 
 # Rust flower patch (`rust/`)
 
