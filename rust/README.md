@@ -1,0 +1,34 @@
+# Flower patch in Rust, for the browser
+
+The dog-to-bee encounter, compiled to WebAssembly and drawn with WebGL 2. No runtime libraries, no downloaded assets.
+
+```
+rustup target add wasm32-unknown-unknown
+node tools/build.mjs                 # writes dist/index.html, one file; open it in a browser
+cargo test --release                 # rules, movement, landing, eye maths
+node tests/browser.mjs vision        # what each eye sees, Compare, blur (needs Playwright and Chromium)
+node tests/browser.mjs play          # the encounter with real key events
+```
+
+| Path | What it holds |
+| --- | --- |
+| `build.rs` | Turns `../perception/profiles` into constants. Species numbers live only there |
+| `src/story.rs`, `actors.rs`, `game.rs` | Goals, dog, bee, flowers. No drawing, so they run in native tests |
+| `src/world.rs`, `mesh.rs`, `land.rs` | Geometry, made at load |
+| `src/render.rs`, `gl.rs`, `shaders/` | Drawing. The color step is `../perception/shaders/tte_perception.glslh`, unchanged |
+| `src/page.rs` | The functions the page calls, and the automatic resolution |
+| `web/` | WebGL calls, input, menus, sound |
+
+## How a frame works
+
+1. The scene is drawn into four light bands: red, green, blue and ultraviolet. Ultraviolet reflectance is set per material, never worked out from color.
+2. The animal's blur, receptors and display colors are applied, or none of them for a person.
+
+Holding Compare skips step 1, so the scene cannot change.
+
+## What keeps it light
+
+- Shadows are drawn once with every plant at rest and looked up at the rest position. Swaying plants carry theirs along. They are redrawn only when a toy is picked up or put down.
+- All solid objects share one buffer and one shader. A frame is 30 to 41 draw calls and 400,000 to 550,000 triangles in the views measured.
+- Distant grass thins out and uses fewer segments. Wide bee blurs run on reduced copies of the picture.
+- When frames are slow, the page lowers its drawing resolution in steps to 48%. Settings can turn this off. F3 shows the numbers.

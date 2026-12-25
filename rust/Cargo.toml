@@ -1,0 +1,20 @@
+[package]
+name = "through-their-eyes"
+version = "0.1.0"
+edition = "2024"
+build = "build.rs"
+
+[lib]
+name = "tte"
+crate-type = ["cdylib", "rlib"]
+
+# No runtime dependencies. serde_json only reads perception/profiles/*.json at build time.
+[build-dependencies]
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

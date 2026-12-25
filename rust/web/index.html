@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Through Their Eyes</title>
+<meta name="claude:search" content="A first-person 3D wildlife game set in one desert flower patch after rain. Walk through tall grass as a dog to find a blue toy, then become a honeybee, fly between two sunflowers and land on the one with the matching ultraviolet marking. Hold Compare to see the same frozen moment through human eyes. Keyboard and mouse or gamepad.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;1,400&display=swap">
+<style>/*STYLE*/</style></head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="Game view"></canvas>
+<div id="hud" hidden><div id="tag">What a person would see</div><div id="cap" role="status"></div><div id="nose"></div><i id="drink" hidden></i></div>
+<div id="black"></div><div id="rate" hidden>Measuring</div>
+<section id="title" class="pane" hidden><div><h1>Through their eyes</h1><p>A desert wash, an hour after rain. You are a dog who has lost a toy, and then the bee that was resting on it.</p><nav><button data-do="begin">Begin</button><button data-do="controls">Controls</button><button data-do="settings">Settings</button><button data-do="facts">What is real</button></nav><p class="dim">Best with a mouse or a gamepad.</p></div></section>
+<section id="pause" class="pane" hidden><div><h2>Paused</h2><nav><button data-do="resume">Go on</button><button data-do="controls">Controls</button><button data-do="settings">Settings</button><button data-do="facts">What is real</button><button data-do="begin">Start over</button></nav></div></section>
+<section id="controls" class="pane wide" hidden><div><button class="link" data-do="back">Back</button><h2>Controls</h2>
+<dl><dt>W A S D</dt><dd>Move. The bee flies where it looks</dd><dt>Mouse</dt><dd>Look. If the pointer is not captured, drag with the left button</dd><dt>C or right mouse button</dt><dd>Hold to compare with human eyes. Time stops</dd><dt>Tab</dt><dd>Change animal</dd><dt>Shift</dt><dd>Faster</dd><dt>F</dt><dd>Dog: hold to sniff</dd><dt>E</dt><dd>Dog: pick up or put down</dd><dt>Space, Q</dt><dd>Bee: climb or take off, descend</dd><dt>H</dt><dd>Hint</dd><dt>F3</dt><dd>Frame rate</dd><dt>Esc</dt><dd>Pause</dd></dl>
+<p>Gamepad: sticks move and look, A climbs, B descends, X picks up, Y changes animal, LT compares, RT goes faster, RB sniffs, View gives a hint, Menu pauses.</p></div></section>
+<section id="settings" class="pane wide" hidden><div><button class="link" data-do="back">Back</button><h2>Settings</h2>
+<label>Animal sight<small>Cinematic is much sharper than a real bee sees, so flying is easier. Research keeps the full measured blur.</small><select data-set="research"><option value="0">Cinematic</option><option value="1">Research</option></select></label>
+<label>Look speed<input type="range" min=".3" max="2.5" step=".1" data-set="sensitivity"></label>
+<label>Invert up and down<input type="checkbox" data-set="invert"></label>
+<label>Landing help<small>Slows the bee as a flower gets close.</small><input type="checkbox" data-set="landing"></label>
+<label>Compare stays on until pressed again<input type="checkbox" data-set="toggle"></label>
+<label>Less motion<small>No head bob, banking or fades.</small><input type="checkbox" data-set="reduced"></label>
+<label>Adjust resolution to stay smooth<input type="checkbox" data-set="auto"></label>
+<label>Volume<input type="range" min="0" max="1" step=".05" data-set="volume"></label>
+<label>Text size<input type="range" min=".85" max="1.5" step=".05" data-set="text"></label></div></section>
+<section id="facts" class="pane wide" hidden><div><button class="link" data-do="back">Back</button><h2>What is real</h2>
+<h3>Measured</h3><p>Dogs have two kinds of cone, most sensitive near 429 and 555 nm, and six dogs resolved 5.5 to 19.5 cycles per degree in bright light. Honeybees have ultraviolet, blue and green receptors near 344, 436 and 544 nm, each taking in about 1.9° of the view. Wild sunflowers differ in how much of each petal absorbs ultraviolet: 33% of its length on average in one group, 78% in another. Bees slow down in step with distance as they land.</p>
+<h3>Estimated</h3><p>How strongly each surface reflects ultraviolet, the dog's single sharpness value of 12 cycles per degree, and how widely a bee pools color. A dog's lens lets some ultraviolet through, but the game leaves that out.</p>
+<h3>Chosen for the game</h3><p>Which marking holds nectar is dealt at random. It is not a fact about sunflowers. The bee's colors are a code: green is shown as red, blue as green and ultraviolet as blue. Nobody knows what a bee experiences.</p>
+<h3>Sources</h3><p>Neitz et al. 1989. Lind et al. 2017. Hempel de Ibarra et al. 2014. Rigosi et al. 2017. Giurfa et al. 1996. Todesco et al. 2022. Goyal et al. 2023. Vasas et al. 2024.</p></div></section>
+<div id="load">Growing the flower patch<div><i id="bar"></i></div></div>
+<script type="text/plain" id="wasm"></script>
+<script type="module">/*SCRIPT*/</script>
+</body></html>

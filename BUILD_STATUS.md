@@ -1,6 +1,28 @@
 # Build status
 
-Updated 2026-12-24. Covers the flower patch prototype in `prototype/`. The Unreal build keeps its own status in `unreal/`.
+Updated 2026-12-25. The game is now built in Rust for the browser, in `rust/`. The browser prototype in `prototype/` and the Unreal version are stopped and kept for reference.
+
+# Rust flower patch (`rust/`)
+
+The dog-to-bee encounter is playable from start to finish. It has only run on a software renderer with scripted input.
+
+| Checked | Evidence |
+| --- | --- |
+| Whole encounter at 30, 60 and 144 steps per second, including a wrong choice and carrying the toy home | `rust/tests/patch.rs` |
+| Changing only the ultraviolet pattern leaves a person's picture identical, pixel for pixel, and changes the bee's | `rust/tests/browser.mjs vision` |
+| Compare stops time, and letting go gives back the identical picture | same |
+| Blur matches the profiles for bee and dog, both presets. Worst contrast error 0.028 | same |
+| Learning the marking and choosing the matching flower with real key events. The test places the bee 7 cm in front of each flower | `rust/tests/browser.mjs play` |
+
+**Not verified:** frame rate on any real graphics card, including the 60 fps target; play by a person; mouse capture inside the shared page; sound by ear; a gamepad; the automatic resolution on a slow machine.
+
+**Left out compared with the prototype:** split view, photo mode, key remapping, saved progress, landing on leaves, dew drops, free exploration menu.
+
+**Limits of what it shows** are the same as the prototype's, listed below. Ultraviolet values for surfaces are estimates.
+
+**Next:** get F3 numbers from Nirav's laptop, then build the dog's lost retrieve.
+
+# Browser prototype (`prototype/`, stopped)
 
 ## State
 
