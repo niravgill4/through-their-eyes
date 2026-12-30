@@ -1,6 +1,6 @@
 # Build status
 
-Updated 2026-12-25. The game is now built in Rust for the browser, in `rust/`. The browser prototype in `prototype/` and the Unreal version are stopped and kept for reference.
+Updated 2026-12-25. The game is now built in Rust for the browser, in `rust/`. The browser prototype in `prototype/` is stopped and kept for reference. An Unreal version was also started and stopped, and is not in this branch.
 
 # Rust: the dog view's color and sharpness (`rust/`)
 
