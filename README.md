@@ -29,8 +29,8 @@ At any point, hold Compare to freeze the moment and see it through human eyes.
 You need [Rust](https://rustup.rs), Node 20 or later, and a browser with WebGL 2.
 
 ```
-git clone https://github.com/niravgill4/throughtheireyes.git
-cd throughtheireyes/rust
+git clone https://github.com/niravgill4/through-their-eyes.git
+cd through-their-eyes/rust
 rustup target add wasm32-unknown-unknown
 node tools/build.mjs
 ```
